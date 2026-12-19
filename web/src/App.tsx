@@ -42,6 +42,7 @@ import { startServiceWorker } from './pwa'
 import { installAudioUnlock } from './audio-unlock'
 import { loadPositions } from './api'
 import { applyLineHeight, mountSpacingRow, readLineHeight } from './mushaf-panel'
+import { mountLibraryScroll } from './library-scroll'
 
 export default function App(): React.JSX.Element {
   const [state, setState] = useState<AppState | null>(null)
@@ -61,6 +62,7 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     applyLineHeight(readLineHeight())
     mountSpacingRow()
+    mountLibraryScroll()
   }, [])
 
   // The narrow-screen drawer: closed until he taps the menu button.
