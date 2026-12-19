@@ -51,6 +51,24 @@ function resumeSeconds(videoId: string): number {
   return found?.seconds && found.seconds > 5 ? found.seconds : 0
 }
 
+/**
+ * بعض مصادر الصوت بتبدّل عنوانها. الكتالوج في الكور ومش بتاعنا، فالتصحيح
+ * بيحصل هنا عند التشغيل نفسه: أحمد كاسب كان على إصدار audio-kaseb على GitHub
+ * (اتشال لأن شروط way2quran بتمنع إعادة الاستضافة)، فملفاته دلوقتي بتتبث من
+ * استضافة way2quran بأرقام السور من غير تصفير: 099.mp3 → 99.mp3.
+ */
+const KASEB_RELEASE = 'https://github.com/ahmed-el5hatib/sabil-app/releases/download/audio-kaseb/'
+const KASEB_STREAM = 'https://media.way2quran.com/ahmed-kaseb/hafs-an-asim/'
+
+export function streamUrl(url: string | null | undefined): string | null {
+  if (!url) return null
+  if (url.startsWith(KASEB_RELEASE)) {
+    const sura = Number(url.slice(KASEB_RELEASE.length).replace(/\.mp3$/i, ''))
+    if (Number.isFinite(sura) && sura > 0) return `${KASEB_STREAM}${sura}.mp3`
+  }
+  return url
+}
+
 export default function WebPlayer({
   track,
   queue,
@@ -291,7 +309,7 @@ export default function WebPlayer({
         <audio
             ref={audioRef}
             className="player-media"
-            src={track.audioUrl ?? undefined}
+            src={streamUrl(track.audioUrl) ?? undefined}
             preload="metadata"
             playsInline
             onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
