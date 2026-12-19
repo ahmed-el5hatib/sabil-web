@@ -750,6 +750,10 @@ body {
    already shrinks; the time never should. */
 .continue-item > span:last-child {
   flex: 0 0 auto;
+  min-width: 3em;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .continue-item {
