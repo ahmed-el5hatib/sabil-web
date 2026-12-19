@@ -716,8 +716,8 @@ body {
    against the printed edition and must not move.
  * ------------------------------------------------------------------------ */
 :root {
-  --w-shadow-1: 0 8px 28px rgba(20, 33, 61, 0.08);
-  --w-shadow-2: 0 18px 48px rgba(20, 33, 61, 0.24);
+  --w-shadow-1: var(--elev-1);
+  --w-shadow-2: var(--elev-2);
 }
 
 /* Cards: one padding, one radius, everywhere. */
@@ -888,4 +888,60 @@ body {
   --fs-ui: 0.90625rem;        /* 14.5 */
   --fs-small: 0.8125rem;      /* 13 */
   --fs-micro: 0.75rem;        /* 12 */
+}
+
+/* ---------------------------------------------------------------------------
+   توكنز سبيل المشتركة — النسخة الويب.
+
+   دي المفردات اللي الثلاث نسخ بتتكلم بيها: أدوار ألوان (مفيش hex جوه أي
+   كومبوننت)، مسافات على شبكة ٤px، أربع أنصاف أقطار، تلات مستويات ارتفاع،
+   وحركة بثلاث سرعات ومنحنى واحد. كلها أسماء مستعارة على باليت سبيل الحالية —
+   مفيش لون جديد ولا درجة جديدة، والوضع الليلي/OLED بيورثوا نفس الأسماء من
+   الكور (--surface و --ink و --line بتتغيّر مع الثيم).
+
+   اللي لسه في الكور بـ٦/١٢/١٨/٢٤ (--sp-1..6) بيتحوّل تدريجياً على الشبكة
+   دي؛ صفحة QCF برة الحكاية تماماً.
+ * ------------------------------------------------------------------------ */
+:root {
+  /* أدوار الألوان */
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--bg);
+  --color-surface-raised: var(--surface);
+  --color-border-subtle: var(--line);
+  --color-border-strong: color-mix(in srgb, var(--line) 60%, var(--ink) 40%);
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--muted);
+  --color-text-muted: color-mix(in srgb, var(--muted) 70%, transparent);
+  --color-brand: var(--navy);
+  --color-brand-soft: var(--gold-soft);
+  --color-accent: var(--bronze-text);
+  --color-success: #3f7d4f;
+  --color-warning: var(--bronze-text);
+  --color-danger: var(--danger);
+
+  /* مسافات: شبكة ٤ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* أنصاف أقطار: أربعة بس */
+  --radius-xs: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  /* --radius-pill موجود في الكور = 999px */
+
+  /* ارتفاع: تلات مستويات */
+  --elev-0: none;
+  --elev-1: 0 8px 28px rgba(20, 33, 61, 0.08);
+  --elev-2: 0 18px 48px rgba(20, 33, 61, 0.24);
+
+  /* حركة */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-page: 320ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
 }
