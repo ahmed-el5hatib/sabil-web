@@ -54,6 +54,28 @@ export default function App(): React.JSX.Element {
   const sheikh = route.sheikh
   const [sheikhName, setSheikhName] = useState<string | null>(null)
   const [pageCopied, setPageCopied] = useState(false)
+  // Reading comfort: how much air there is between the lines. The core fits the
+  // text to the page itself, so a wider line spacing simply means it settles on
+  // a slightly smaller size, which is exactly the trade he is asking for.
+  const [lineHeight, setLineHeight] = useState<number>(() => {
+    const stored = Number(window.localStorage.getItem('sabil.web.mushaf-lh'))
+    return [1, 1.15, 1.3].includes(stored) ? stored : 1
+  })
+  const lineHeightLabel = lineHeight === 1 ? '١' : lineHeight === 1.15 ? '٢' : '٣'
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--mushaf-lh', String(lineHeight))
+    try {
+      window.localStorage.setItem('sabil.web.mushaf-lh', String(lineHeight))
+    } catch {
+      // A browser with storage off still gets the spacing for this visit.
+    }
+  }, [lineHeight])
+
+  const cycleLineHeight = useCallback(() => {
+    setLineHeight((current) => (current === 1 ? 1.15 : current === 1.15 ? 1.3 : 1))
+  }, [])
+
   // The narrow-screen drawer: closed until he taps the menu button.
   const [drawer, setDrawer] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('drawer') === '1'
@@ -297,9 +319,14 @@ export default function App(): React.JSX.Element {
         </button>
         <span className="topbar-title">{currentLabel}</span>
         {tab === 'mushaf' ? (
-          <button type="button" className="topbar-action" onClick={copyMushafLink}>
-            {pageCopied ? 'اتنسخ ✓' : 'لينك الصفحة'}
-          </button>
+          <>
+            <button type="button" className="topbar-action" onClick={cycleLineHeight}>
+              تباعد {lineHeightLabel}
+            </button>
+            <button type="button" className="topbar-action" onClick={copyMushafLink}>
+              {pageCopied ? 'اتنسخ ✓' : 'لينك الصفحة'}
+            </button>
+          </>
         ) : null}
         <span className="topbar-brand">سبيل</span>
       </header>
