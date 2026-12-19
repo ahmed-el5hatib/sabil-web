@@ -35,6 +35,7 @@ import Tilawat from '@core/src/renderer/src/components/Tilawat'
 import InstallBar from './InstallBar'
 import WebPlayer from './player/WebPlayer'
 import { startServiceWorker } from './pwa'
+import { installAudioUnlock } from './audio-unlock'
 import { loadPositions } from './api'
 
 type Tab =
@@ -150,6 +151,7 @@ export default function App(): React.JSX.Element {
   }, [loadBoot])
 
   useEffect(() => startServiceWorker(() => setUpdateReady(true)), [])
+  useEffect(() => installAudioUnlock(), [])
 
   // Theme follows the setting, live, exactly like the desktop window.
   useEffect(() => {

@@ -16,6 +16,18 @@ body {
 
 .app {
   min-height: 100vh;
+  /* One extra row at the top for the install/update strip. It is empty (and so
+     zero-height) whenever the strip is not showing. */
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'pwa pwa'
+    'main sidebar'
+    'player player'
+    'tray tray';
+}
+
+.pwa-bar {
+  grid-area: pwa;
 }
 
 .main {
@@ -69,9 +81,10 @@ body {
 @media (max-width: 860px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas:
       'topbar'
+      'pwa'
       'main';
     height: 100dvh;
   }
@@ -435,4 +448,32 @@ body {
   color: var(--on-navy-dim);
   font-size: 14px;
   cursor: pointer;
+}
+
+/* ---------------------------------------------------------------------------
+   iOS: the notch, the home indicator and a standalone window. The insets are
+   zero everywhere else, so the desktop layout does not move.
+ * ------------------------------------------------------------------------ */
+.app-topbar {
+  padding-top: calc(7px + env(safe-area-inset-top));
+}
+
+.sidebar {
+  padding-top: calc(10px + env(safe-area-inset-top));
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
+.player-bar-global {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (display-mode: standalone) {
+  /* Installed: there is no browser chrome, so the header owns the status bar. */
+  .app-topbar {
+    min-height: calc(46px + env(safe-area-inset-top));
+  }
+
+  .main {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
 }

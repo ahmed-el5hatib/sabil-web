@@ -186,6 +186,7 @@ export default function WebPlayer({
             className="player-media"
             src={track.audioUrl ?? undefined}
             preload="metadata"
+            playsInline
             onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
             onLoadedMetadata={(event) => {
               const value = event.currentTarget.duration
