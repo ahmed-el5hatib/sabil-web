@@ -321,6 +321,32 @@ body {
     gap: 4px;
   }
 
+  /* Below 860px the bottom row is a column, so .player-info's flex-basis of
+     180px turns into a 180px *height* and leaves a dead gap under the title.
+     Let the block size to its own text. */
+  .player-info {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+
+  /* One row of controls: queue, the fifteen-second skips, play, close. */
+  .player-controls {
+    gap: 2px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .player-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The mute group stays; the volume slider and speed menu are gone. */
+  .player-volume {
+    display: none;
+  }
+
   .player-controls {
     gap: 2px;
   }
