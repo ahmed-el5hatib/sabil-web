@@ -798,3 +798,18 @@ body {
 .mushaf-full-hud.bottom {
   bottom: auto;
 }
+
+/* المصحف ملء الشاشة على الويب: وضع القراءة ده معمول لتطبيق من غير كروم، لكن
+   هنا فوقه شريط التطبيق وشريط التثبيت — فكانوا بيغطّوا HUD المصحف وأول سطر
+   في الصفحة. لما الأوفرلاي مفتوح، بنشيل كروم التطبيق ونرفع الأوفرلاي فوق
+   كل حاجة، فيبقى للمصحف شاشته لوحده زي ما هو متصمم. */
+.mushaf-full-overlay {
+  z-index: 95;
+}
+
+@media (max-width: 860px) {
+  .app:has(.mushaf-full-overlay) .app-topbar,
+  .app:has(.mushaf-full-overlay) .pwa-bar {
+    display: none;
+  }
+}
