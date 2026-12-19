@@ -146,6 +146,18 @@ export default function WebPlayer({
   useEffect(() => {
     const session = navigator.mediaSession
     if (!session) return
+    // A YouTube lesson plays inside the embed's own player, which brings its own
+    // lock-screen controls; claiming them here would show a paused bar with no
+    // audio behind it.
+    if (!isAudio) {
+      try {
+        session.metadata = null
+        session.playbackState = 'none'
+      } catch {
+        // ignore
+      }
+      return
+    }
     const art = /^[A-Za-z0-9_-]{11}$/.test(track.videoId)
       ? `https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg`
       : `${import.meta.env.BASE_URL}icons/icon-512.png`
@@ -190,7 +202,7 @@ export default function WebPlayer({
         }
       }
     }
-  }, [track.videoId, track.title, track.channel, hasPrev, hasNext, onNext, onPrev, skip])
+  }, [isAudio, track.videoId, track.title, track.channel, hasPrev, hasNext, onNext, onPrev, skip])
 
   useEffect(() => {
     if (navigator.mediaSession) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'
