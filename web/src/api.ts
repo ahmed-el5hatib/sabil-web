@@ -129,7 +129,7 @@ export const KASEB_CREDIT = 'الصوت من way2quran.com — صفحة القا
 
 const allReciters = (recitersContent.reciters as RecitationEdition[]).map((entry) =>
   entry.id === KASEB_ID
-    ? { ...entry, surahBase: KASEB_BASE, surahPattern: 'plain' as const }
+    ? { ...entry, surahBase: KASEB_BASE, surahPattern: 'padded' as const }
     : entry
 )
 

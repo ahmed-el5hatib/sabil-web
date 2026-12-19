@@ -64,7 +64,8 @@ export function streamUrl(url: string | null | undefined): string | null {
   if (!url) return null
   if (url.startsWith(KASEB_RELEASE)) {
     const sura = Number(url.slice(KASEB_RELEASE.length).replace(/\.mp3$/i, ''))
-    if (Number.isFinite(sura) && sura > 0) return `${KASEB_STREAM}${sura}.mp3`
+    // أسماء ملفاتهم بتلات أرقام: 001.mp3 … 114.mp3 (اللي من غير تصفير مش موجود).
+    if (Number.isFinite(sura) && sura > 0) return `${KASEB_STREAM}${String(sura).padStart(3, '0')}.mp3`
   }
   return url
 }
