@@ -63,6 +63,9 @@ export default function SheikhPage({
 
   return (
     <div className="sheikh-route">
+      {/* عنوان الصفحة. عنوان الكور مخفي هنا (display:none) فالصفحة كانت من غير
+          h1 خالص: قارئ الشاشة والجوجل مكانوش عارفين اسم الشيخ. */}
+      <h1 className="sr-only">{person?.name ?? 'بودكاست'}</h1>
       <div className="sheikh-bar">
         <button
           type="button"
