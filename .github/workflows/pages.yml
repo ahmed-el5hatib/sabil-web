@@ -1,0 +1,71 @@
+# Builds سبيل للويب from the pinned single-source core and publishes it to
+# GitHub Pages. No server: the site is static, and the lesson index is rebuilt
+# here every night because a browser cannot read youtube.com itself.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: sync & verify the single-source core
+        run: |
+          node scripts/sync-core.mjs
+          node scripts/sync-core.mjs --check
+
+      - name: install web dependencies
+        run: npm ci --prefix web --no-audit --no-fund
+
+      - name: typecheck
+        run: |
+          ln -sfn "$PWD/web/node_modules" "$PWD/core/node_modules"
+          npm run typecheck --prefix web
+
+      - name: rebuild the lesson index from YouTube
+        # A failure here keeps yesterday's committed index instead of blocking
+        # the deploy: the site still works with the data it already has.
+        continue-on-error: true
+        run: node scripts/build-lessons.mjs
+
+      - name: build the offline library (9 books)
+        run: node core/scripts/build-library.mjs --out web/public/library --cache /tmp/sabil-library-cache
+
+      - name: build the site
+        run: npm run build --prefix web
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

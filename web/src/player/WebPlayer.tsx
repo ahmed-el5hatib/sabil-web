@@ -1,0 +1,354 @@
+/**
+ * The web player.
+ *
+ * Same shell and the same track list the desktop player draws, but the two
+ * things a browser can actually play: a licensed audio file through <audio>,
+ * and a lesson through YouTube's own embedded player. Nothing is downloaded and
+ * nothing is proxied, which is why there is no cookies picker here.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { Track } from '@core/src/renderer/src/components/Player'
+import { clockTime, humanDuration } from '@core/src/renderer/src/lib/format'
+import { Num } from '@core/src/renderer/src/components/Num'
+import { loadPositions, savePlaybackPosition } from '../api'
+
+interface Props {
+  track: Track
+  queue: Track[]
+  queueIndex: number
+  cookiesFromBrowser: string | null
+  volume?: number
+  favored: boolean
+  onToggleFavorite: () => void
+  onSelectIndex: (index: number) => void
+  onNext: () => void
+  onPrev: () => void
+  onCookiesChange: (browser: string | null) => Promise<void>
+  onVolumeChange?: (volume: number) => void
+  onClose: () => void
+}
+
+const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2]
+
+function embedUrl(track: Track): string {
+  const origin = window.location.origin
+  if (track.videoId.startsWith('live:')) {
+    return `https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(track.videoId.slice(5))}&autoplay=1&origin=${encodeURIComponent(origin)}`
+  }
+  if (track.playlistId || track.videoId.startsWith('pl:')) {
+    const list = track.playlistId ?? track.videoId.slice(3)
+    return `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(list)}&autoplay=1&rel=0&origin=${encodeURIComponent(origin)}`
+  }
+  return `https://www.youtube.com/embed/${encodeURIComponent(track.videoId)}?autoplay=1&rel=0&origin=${encodeURIComponent(origin)}`
+}
+
+function resumeSeconds(videoId: string): number {
+  const found = loadPositions().find((position) => position.videoId === videoId)
+  return found?.seconds && found.seconds > 5 ? found.seconds : 0
+}
+
+export default function WebPlayer({
+  track,
+  queue,
+  queueIndex,
+  volume = 0.8,
+  favored,
+  onToggleFavorite,
+  onSelectIndex,
+  onNext,
+  onPrev,
+  onVolumeChange,
+  onClose
+}: Props): React.JSX.Element {
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const [position, setPosition] = useState(0)
+  const [duration, setDuration] = useState<number | null>(track.durationSeconds ?? null)
+  const [rate, setRate] = useState(1)
+  const [muted, setMuted] = useState(false)
+  const [showQueue, setShowQueue] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const isAudio = Boolean(track.audioUrl) && !track.videoId.startsWith('live:')
+  const hasPrev = queueIndex > 0
+  const hasNext = queueIndex < queue.length - 1
+  const queueLabel = useMemo(() => (queue.length > 1 ? `قائمة ${queue.length}` : null), [queue.length])
+
+  useEffect(() => {
+    setError(null)
+    setPosition(0)
+    setPlaying(false)
+    setDuration(track.durationSeconds ?? null)
+    if (!isAudio) return
+    const element = audioRef.current
+    if (!element) return
+    const start = track.startSeconds && track.startSeconds > 3 ? track.startSeconds : resumeSeconds(track.videoId)
+    element.currentTime = start > 0 && (!element.duration || start < element.duration - 5) ? start : 0
+    element.volume = muted ? 0 : volume
+    element.playbackRate = rate
+    void element.play().then(
+      () => setPlaying(true),
+      () => setPlaying(false)
+    )
+  }, [track.videoId, isAudio, track.startSeconds, track.durationSeconds])
+
+  useEffect(() => {
+    const element = audioRef.current
+    if (element) element.volume = muted ? 0 : volume
+  }, [volume, muted])
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.playbackRate = rate
+  }, [rate])
+
+  // Remember where he stopped, the same way the desktop player does.
+  useEffect(() => {
+    if (!isAudio) return
+    const id = window.setInterval(() => {
+      const element = audioRef.current
+      if (!element || element.paused) return
+      if (element.currentTime < 5) return
+      savePlaybackPosition({
+        videoId: track.videoId,
+        title: track.title,
+        channel: track.channel ?? null,
+        seconds: Math.floor(element.currentTime),
+        durationSeconds: element.duration && Number.isFinite(element.duration) ? Math.floor(element.duration) : null,
+        at: Date.now()
+      })
+    }, 10_000)
+    return () => window.clearInterval(id)
+  }, [isAudio, track.videoId, track.title, track.channel])
+
+  const togglePlay = useCallback(() => {
+    const element = audioRef.current
+    if (!element) return
+    if (element.paused) void element.play().then(() => setPlaying(true), () => setPlaying(false))
+    else {
+      element.pause()
+      setPlaying(false)
+    }
+  }, [])
+
+  const skip = useCallback((seconds: number) => {
+    const element = audioRef.current
+    if (!element) return
+    element.currentTime = Math.max(0, Math.min((element.duration || Number.MAX_SAFE_INTEGER) - 1, element.currentTime + seconds))
+  }, [])
+
+  const onSeek = useCallback((value: number) => {
+    const element = audioRef.current
+    if (!element || !Number.isFinite(element.duration)) return
+    element.currentTime = (value / 100) * element.duration
+    setPosition(element.currentTime)
+  }, [])
+
+  const progress = duration && duration > 0 ? Math.min(100, (position / duration) * 100) : 0
+
+  return (
+    <section className="player-shell" aria-label="المشغل">
+      {showQueue ? (
+        <div className="player-queue-drawer" role="region" aria-label="قائمة التشغيل الحالية">
+          <div className="player-queue-head">
+            <span className="card-title" style={{ margin: 0, fontSize: 16 }}>
+              قائمة التشغيل
+            </span>
+            <button type="button" className="icon-button" onClick={() => setShowQueue(false)} title="اقفل القائمة">
+              ✕
+            </button>
+          </div>
+          <ul className="player-queue-list">
+            {queue.map((item, idx) => (
+              <li key={`${item.videoId}-${idx}`} className={idx === queueIndex ? 'active' : ''}>
+                <button
+                  type="button"
+                  className="player-queue-item"
+                  onClick={() => {
+                    onSelectIndex(idx)
+                    setShowQueue(false)
+                  }}
+                >
+                  <Num>{idx + 1}</Num>
+                  <span className="player-queue-text">
+                    <span className="player-queue-title">{item.title}</span>
+                    {item.channel ? <span className="muted small">{item.channel}</span> : null}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <div className="player-stage open">
+        {isAudio ? (
+          <audio
+            ref={audioRef}
+            className="player-media"
+            src={track.audioUrl ?? undefined}
+            preload="metadata"
+            onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
+            onLoadedMetadata={(event) => {
+              const value = event.currentTarget.duration
+              if (Number.isFinite(value)) setDuration(Math.floor(value))
+            }}
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onEnded={() => {
+              if (hasNext) onNext()
+              else setPlaying(false)
+            }}
+            onError={() => {
+              setError('الصوت ده مش راضي يشتغل. جرّب مصدر تاني أو تلاوة تانية.')
+              setPlaying(false)
+            }}
+          />
+        ) : (
+          <div className="player-webview-wrap">
+            <iframe
+              key={track.videoId}
+              className="player-webview"
+              src={embedUrl(track)}
+              title={track.title}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          </div>
+        )}
+        {error ? (
+          <div className="player-remedy" role="alert">
+            <span className="player-error-msg">{error}</span>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="player-bar-global">
+        {track.videoId.startsWith('live:') ? (
+          <div className="player-live-row">
+            <span className="player-live-dot" aria-hidden="true" />
+            <span className="muted small">بث مباشر — مفيش تقديم ولا تأخير</span>
+          </div>
+        ) : (
+          <div className="player-seek">
+            <span className="player-time">
+              <Num>{clockTime(position)}</Num>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={0.1}
+              value={progress}
+              onChange={(event) => onSeek(Number(event.target.value))}
+              disabled={!isAudio}
+              aria-label="موضع التشغيل"
+              className="player-seek-slider"
+            />
+            <span className="player-time player-remaining">
+              {duration ? <Num>{humanDuration(Math.max(0, duration - position))}</Num> : '—'}
+            </span>
+          </div>
+        )}
+
+        <div className="player-bottom-row">
+          <div className="player-info">
+            <div className="player-text">
+              <div className="player-title" title={track.title}>
+                {track.title}
+              </div>
+              <div className="player-sub">
+                {track.channel ?? 'سبيل'}
+                {queueLabel ? <span className="muted small"> · {queueLabel}</span> : null}
+                {!isAudio ? <span className="player-badge">يوتيوب</span> : null}
+              </div>
+            </div>
+          </div>
+
+          <div className="player-controls">
+            <button type="button" className="icon-button" disabled={!hasPrev} onClick={onPrev} title="اللي قبله">
+              ⏮
+            </button>
+            {isAudio ? (
+              <>
+                <button type="button" className="icon-button" onClick={() => skip(-15)} title="ارجع ١٥ ثانية">
+                  ⏪
+                </button>
+                <button type="button" className="play-button" onClick={togglePlay} title={playing ? 'وقف' : 'شغّل'}>
+                  {playing ? '⏸' : '▶'}
+                </button>
+                <button type="button" className="icon-button" onClick={() => skip(15)} title="قدّم ١٥ ثانية">
+                  ⏩
+                </button>
+              </>
+            ) : null}
+            <button type="button" className="icon-button" disabled={!hasNext} onClick={onNext} title="اللي بعده">
+              ⏭
+            </button>
+            <button
+              type="button"
+              className={`icon-button${favored ? ' active-gold' : ''}`}
+              onClick={onToggleFavorite}
+              title="ضيفه للمفضلة"
+            >
+              ★
+            </button>
+            {isAudio ? (
+              <>
+                <div className="player-volume" role="group" aria-label="مستوى الصوت">
+                  <button
+                    type="button"
+                    className={`icon-button${muted || volume === 0 ? ' active-gold' : ''}`}
+                    onClick={() => setMuted((value) => !value)}
+                    title="الصوت"
+                  >
+                    {muted || volume === 0 ? '🔇' : '🔊'}
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={muted ? 0 : volume}
+                    onChange={(event) => {
+                      const next = Number(event.target.value)
+                      setMuted(false)
+                      onVolumeChange?.(next)
+                    }}
+                    className="player-volume-slider"
+                    aria-label="مستوى الصوت"
+                  />
+                </div>
+                <select
+                  className="player-select"
+                  value={String(rate)}
+                  onChange={(event) => setRate(Number(event.target.value))}
+                  title="سرعة التشغيل"
+                >
+                  {RATES.map((value) => (
+                    <option key={value} value={value}>
+                      {value === 1 ? 'عادي' : `${value}×`}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : null}
+            {queue.length > 1 ? (
+              <button
+                type="button"
+                className={`icon-button${showQueue ? ' active-gold' : ''}`}
+                onClick={() => setShowQueue((open) => !open)}
+                title="قائمة التشغيل"
+              >
+                ☰
+              </button>
+            ) : null}
+            <button type="button" className="icon-button" onClick={onClose} title="اقفل المشغل">
+              ✕
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

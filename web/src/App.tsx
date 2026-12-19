@@ -1,0 +1,460 @@
+/**
+ * سبيل على الويب: the desktop shell, the same tabs, the same screens.
+ *
+ * Every screen below is the shared component from the single-source core, so
+ * the mushaf, the library, صلاتي, the khatma and the rest are not a web
+ * re-implementation: they are the app. What is different is only what a browser
+ * forces — no adhan with the page closed, no background audio, and a YouTube
+ * player instead of a downloaded file.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { PlaylistItem } from '@core/src/shared/playlists'
+import type { AdhkarCategory, AppState, DuaCategory, PlaybackPosition, Settings, WirdDay } from '@core/src/shared/types'
+import { arabicError } from '@core/src/renderer/src/lib/format'
+import Adhkari from '@core/src/renderer/src/components/Adhkari'
+import Duas from '@core/src/renderer/src/components/Duas'
+import ErrorBoundary from '@core/src/renderer/src/components/ErrorBoundary'
+import Home from '@core/src/renderer/src/components/Home'
+import Ibtihalat from '@core/src/renderer/src/components/Ibtihalat'
+import KhatmaScreen from '@core/src/renderer/src/components/Khatma'
+import Landing from '@core/src/renderer/src/components/Landing'
+import Lessons from '@core/src/renderer/src/components/Lessons'
+import Library from '@core/src/renderer/src/components/Library'
+import Logo from '@core/src/renderer/src/components/Logo'
+import Mushaf from '@core/src/renderer/src/components/Mushaf'
+import { Ltr } from '@core/src/renderer/src/components/Num'
+import type { Track } from '@core/src/renderer/src/components/Player'
+import Playlists from '@core/src/renderer/src/components/Playlists'
+import Radio from '@core/src/renderer/src/components/Radio'
+import Salati from '@core/src/renderer/src/components/Salati'
+import Search from '@core/src/renderer/src/components/Search'
+import SettingsPanel from '@core/src/renderer/src/components/Settings'
+import ShareCard from '@core/src/renderer/src/components/ShareCard'
+import Sources from '@core/src/renderer/src/components/Sources'
+import Tilawat from '@core/src/renderer/src/components/Tilawat'
+import WebPlayer from './player/WebPlayer'
+import { loadPositions } from './api'
+
+type Tab =
+  | 'home'
+  | 'salati'
+  | 'mushaf'
+  | 'tilawat'
+  | 'radio'
+  | 'ibtihalat'
+  | 'lessons'
+  | 'wird'
+  | 'adhkar'
+  | 'playlists'
+  | 'khatma'
+  | 'duas'
+  | 'library'
+  | 'sources'
+  | 'settings'
+
+const TABS: Array<{ id: Tab; label: string }> = [
+  { id: 'lessons', label: 'بودكاست' },
+  { id: 'home', label: 'الرئيسية' },
+  { id: 'salati', label: 'صلاتي' },
+  { id: 'mushaf', label: 'المصحف' },
+  { id: 'tilawat', label: 'التلاوات' },
+  { id: 'radio', label: 'إذاعة القرآن' },
+  { id: 'ibtihalat', label: 'ابتهالات' },
+  { id: 'wird', label: 'وردي' },
+  { id: 'adhkar', label: 'أذكاري' },
+  { id: 'playlists', label: 'قوائمي' },
+  { id: 'khatma', label: 'ختمة' },
+  { id: 'duas', label: 'دعاء' },
+  { id: 'library', label: 'المكتبة' },
+  { id: 'sources', label: 'المصادر' },
+  { id: 'settings', label: 'الإعدادات' }
+]
+
+const VALID_TABS = new Set<string>(TABS.map((tab) => tab.id))
+
+function tabFromUrl(): Tab {
+  const asked = new URLSearchParams(window.location.search).get('tab')
+  return asked && VALID_TABS.has(asked) ? (asked as Tab) : 'lessons'
+}
+
+export default function App(): React.JSX.Element {
+  const [state, setState] = useState<AppState | null>(null)
+  const [bootError, setBootError] = useState<string | null>(null)
+  const [wird, setWird] = useState<WirdDay | null>(null)
+  const [duas, setDuas] = useState<DuaCategory[]>([])
+  const [adhkar, setAdhkar] = useState<AdhkarCategory[]>([])
+  const [favorites, setFavorites] = useState<PlaylistItem[]>([])
+  const [tab, setTabState] = useState<Tab>(tabFromUrl)
+
+  const trailRef = useRef<Tab[]>([])
+  const tabRef = useRef<Tab>(tab)
+  tabRef.current = tab
+  const navigate = useCallback((next: Tab) => {
+    if (next === tabRef.current) return
+    trailRef.current = [...trailRef.current, tabRef.current].slice(-50)
+    setTabState(next)
+    const url = new URL(window.location.href)
+    url.searchParams.set('tab', next)
+    window.history.replaceState(null, '', url.toString())
+  }, [])
+
+  const [queue, setQueue] = useState<Track[]>([])
+  const [queueIndex, setQueueIndex] = useState(0)
+  const [recent, setRecent] = useState<PlaybackPosition[]>([])
+  const [sharing, setSharing] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [focusChannel, setFocusChannel] = useState<string | null>(null)
+  const [focusDuaCategory, setFocusDuaCategory] = useState<string | null>(null)
+  const [startPage, setStartPage] = useState<number | null>(null)
+  const [salatiSubTab, setSalatiSubTab] = useState<'tracker' | 'qibla' | 'report' | 'adhan' | undefined>(undefined)
+  const [adhkarCategory, setAdhkarCategory] = useState<string | null>(null)
+
+  const loadBoot = useCallback(async () => {
+    setBootError(null)
+    try {
+      const [next, day, categories, adhkarCats, places, favs] = await Promise.all([
+        window.sabil.state(),
+        window.sabil.wird(),
+        window.sabil.duas(),
+        window.sabil.adhkar(),
+        window.sabil.positions(),
+        window.sabil.favorites() as Promise<PlaylistItem[]>
+      ])
+      setState(next)
+      setWird(day)
+      setDuas(categories)
+      setAdhkar(adhkarCats ?? [])
+      setRecent(places)
+      setFavorites(favs ?? [])
+    } catch (err) {
+      setBootError(arabicError(String(err)))
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadBoot()
+  }, [loadBoot])
+
+  // Theme follows the setting, live, exactly like the desktop window.
+  useEffect(() => {
+    const theme = state?.settings.theme ?? 'cream'
+    if (theme === 'system') document.documentElement.removeAttribute('data-theme')
+    else document.documentElement.setAttribute('data-theme', theme)
+  }, [state?.settings.theme])
+
+  // The browser's own back button steps through the app instead of leaving it.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setSearchOpen((open) => !open)
+        return
+      }
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && /^[1-9]$/.test(event.key)) {
+        const idx = Number(event.key) - 1
+        if (TABS[idx]) {
+          event.preventDefault()
+          navigate(TABS[idx].id)
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
+
+  const patchSettings = useCallback(async (patch: Partial<Settings>) => {
+    const next = await window.sabil.updateSettings(patch)
+    setState((prev) => (prev ? { ...prev, settings: next } : prev))
+  }, [])
+
+  const setChannels = useCallback((channels: AppState['channels']) => {
+    setState((prev) => (prev ? { ...prev, channels } : prev))
+  }, [])
+
+  const refreshRecent = useCallback(() => {
+    void window.sabil
+      .positions()
+      .then(setRecent)
+      .catch(() => undefined)
+  }, [])
+
+  const playQueue = useCallback(
+    (tracks: Track[], at = 0) => {
+      if (tracks.length === 0) return
+      setQueue(tracks)
+      setQueueIndex(Math.max(0, Math.min(at, tracks.length - 1)))
+      window.setTimeout(refreshRecent, 3000)
+    },
+    [refreshRecent]
+  )
+
+  const play = useCallback(
+    (next: Track) => {
+      setQueue((prev) => {
+        const existingIndex = prev.findIndex((item) => item.videoId === next.videoId)
+        if (existingIndex !== -1) {
+          setQueueIndex(existingIndex)
+          return prev
+        }
+        setQueueIndex(0)
+        return [next, ...prev]
+      })
+      window.setTimeout(refreshRecent, 3000)
+    },
+    [refreshRecent]
+  )
+
+  const nextTrack = useCallback(() => {
+    setQueueIndex((idx) => (idx + 1 < queue.length ? idx + 1 : idx))
+  }, [queue.length])
+
+  const prevTrack = useCallback(() => {
+    setQueueIndex((idx) => (idx > 0 ? idx - 1 : 0))
+  }, [])
+
+  const favIds = useMemo(() => new Set(favorites.map((item) => item.videoId)), [favorites])
+
+  const toggleFavorite = useCallback(async (item: PlaylistItem) => {
+    try {
+      const res = (await window.sabil.favoriteToggle(item)) as { favorites: PlaylistItem[] }
+      setFavorites(res.favorites ?? [])
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  const track = queue[queueIndex] ?? null
+
+  if (bootError) {
+    return (
+      <div className="boot">
+        <div className="card" style={{ maxWidth: 420, textAlign: 'center' }}>
+          <Logo size={56} />
+          <h1 className="card-title" style={{ marginTop: 14 }}>
+            مش قادرين نفتح سبيل دلوقتي
+          </h1>
+          <p className="muted small">{bootError}</p>
+          <button type="button" className="primary small" style={{ marginTop: 14 }} onClick={() => void loadBoot()}>
+            جرّب تاني
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!state) {
+    return (
+      <div className="boot">
+        <Logo size={64} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand">
+          <Logo size={44} />
+          <div>
+            <div className="brand-name">سبيل</div>
+            <div className="brand-sub">ورد ودروس</div>
+          </div>
+        </div>
+
+        <button type="button" className="sidebar-search" onClick={() => setSearchOpen(true)}>
+          <span>ابحث في التطبيق…</span>
+        </button>
+
+        <nav className="nav">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-item${tab === item.id ? ' active' : ''}`}
+              onClick={() => navigate(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-foot">
+          <span>
+            نسخة <Ltr>{state.version}</Ltr> · الويب
+          </span>
+        </div>
+      </aside>
+
+      <main className="main">
+        <ErrorBoundary key={tab}>
+          {tab === 'home' ? (
+            <Landing
+              wird={wird}
+              recent={recent}
+              settings={state.settings}
+              favIds={favIds}
+              onToggleFavorite={(item) => void toggleFavorite(item)}
+              onSettings={(patch) => void patchSettings(patch)}
+              onOpenWird={() => navigate('wird')}
+              onOpenAdhkari={() => navigate('adhkar')}
+              onOpenSalati={(sub) => {
+                setSalatiSubTab(sub)
+                navigate('salati')
+              }}
+              onOpenMushafPage={(page) => {
+                setStartPage(page)
+                navigate('mushaf')
+              }}
+              onOpenDuas={() => navigate('duas')}
+              onPlay={play}
+              onPlayQueue={playQueue}
+            />
+          ) : null}
+          {tab === 'salati' ? (
+            <Salati
+              settings={state.settings}
+              onSettings={patchSettings}
+              initialSubTab={salatiSubTab}
+              onOpenMushaf={() => navigate('mushaf')}
+              onOpenAdhkari={(category) => {
+                setAdhkarCategory(category ?? null)
+                navigate('adhkar')
+              }}
+              onOpenWird={() => navigate('wird')}
+            />
+          ) : null}
+          {tab === 'radio' ? <Radio activeTrackId={track?.videoId ?? null} onPlayQueue={playQueue} /> : null}
+          {tab === 'ibtihalat' ? (
+            <Ibtihalat
+              activeTrackId={track?.videoId ?? null}
+              favIds={favIds}
+              onToggleFavorite={(item) => void toggleFavorite(item)}
+              onPlayQueue={playQueue}
+            />
+          ) : null}
+          {tab === 'wird' ? (
+            <Home
+              wird={wird}
+              recent={recent}
+              audioOnly={state.settings.audioOnly}
+              onShare={() => setSharing(true)}
+              onPlay={play}
+            />
+          ) : null}
+          {tab === 'adhkar' ? <Adhkari categories={adhkar} initialCategory={adhkarCategory ?? undefined} /> : null}
+          {tab === 'mushaf' ? (
+            <Mushaf settings={state.settings} onSettings={patchSettings} startPage={startPage} onPlay={play} />
+          ) : null}
+          {tab === 'lessons' ? (
+            <Lessons
+              channels={state.channels}
+              settings={state.settings}
+              tools={state.tools}
+              favIds={favIds}
+              onToggleFavorite={(item) => void toggleFavorite(item)}
+              onChannels={setChannels}
+              onSettings={patchSettings}
+              onOpenSettings={() => navigate('settings')}
+              focusChannel={focusChannel}
+              onPlay={play}
+              onPlayQueue={playQueue}
+            />
+          ) : null}
+          {tab === 'playlists' ? (
+            <Playlists
+              channels={state.channels.map((entry) => entry.name)}
+              audioOnly={state.settings.audioOnly}
+              favorites={favorites}
+              onFavoritesChange={setFavorites}
+              onPlay={play}
+              onPlayAll={(tracks) => playQueue(tracks, 0)}
+            />
+          ) : null}
+          {tab === 'khatma' ? (
+            <KhatmaScreen
+              onOpenPage={(page) => {
+                setStartPage(page)
+                navigate('mushaf')
+              }}
+            />
+          ) : null}
+          {tab === 'duas' ? <Duas categories={duas} initialCategory={focusDuaCategory} /> : null}
+          {tab === 'library' ? <Library /> : null}
+          {tab === 'tilawat' ? <Tilawat onPlay={play} /> : null}
+          {tab === 'sources' ? <Sources /> : null}
+          {tab === 'settings' ? (
+            <SettingsPanel
+              state={state}
+              onSettings={patchSettings}
+              onTools={(tools) => setState((prev) => (prev ? { ...prev, tools } : prev))}
+              onRestored={() => void loadBoot()}
+            />
+          ) : null}
+        </ErrorBoundary>
+      </main>
+
+      {track ? (
+        <WebPlayer
+          track={track}
+          queue={queue}
+          queueIndex={queueIndex}
+          cookiesFromBrowser={state.settings.cookiesFromBrowser}
+          volume={state.settings.volume}
+          favored={favIds.has(track.videoId)}
+          onToggleFavorite={() =>
+            void toggleFavorite({
+              videoId: track.videoId,
+              title: track.title,
+              channel: track.channel ?? '',
+              durationSeconds: track.durationSeconds ?? 0,
+              audioUrl: track.audioUrl ?? null,
+              playlistId: track.playlistId ?? null
+            })
+          }
+          onSelectIndex={setQueueIndex}
+          onNext={nextTrack}
+          onPrev={prevTrack}
+          onCookiesChange={(browser) => patchSettings({ cookiesFromBrowser: browser })}
+          onVolumeChange={(volume) => void patchSettings({ volume })}
+          onClose={() => {
+            setQueue([])
+            setQueueIndex(0)
+            refreshRecent()
+          }}
+        />
+      ) : null}
+
+      {searchOpen ? (
+        <Search
+          channels={state.channels}
+          duas={duas}
+          audioOnly={state.settings.audioOnly}
+          onClose={() => setSearchOpen(false)}
+          onPlay={play}
+          onPlayQueue={playQueue}
+          onOpenChannel={(id) => {
+            setFocusChannel(id)
+            navigate('lessons')
+          }}
+          onOpenPage={(page) => {
+            setStartPage(page)
+            navigate('mushaf')
+          }}
+          onOpenDuas={(catId) => {
+            setFocusDuaCategory(catId ?? null)
+            navigate('duas')
+          }}
+        />
+      ) : null}
+
+      {sharing ? (
+        <ShareCard
+          payload={wird ? { kind: 'verse', text: wird.verse.text, reference: wird.verse.ref } : undefined}
+          onClose={() => setSharing(false)}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+void loadPositions

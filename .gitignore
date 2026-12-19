@@ -1,0 +1,12 @@
+# The single-source core is synced from ahmed-el5hatib/sabil-app (never committed).
+core/
+
+# Build outputs
+web/node_modules/
+web/dist/
+
+# Generated at build time by scripts/build-library.mjs (51 MB of book data).
+web/public/library/
+
+*.log
+.DS_Store
