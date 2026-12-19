@@ -80,8 +80,9 @@ export function startServiceWorker(onUpdateReady: () => void): () => void {
     })
   }
 
+  const base = import.meta.env.BASE_URL
   void navigator.serviceWorker
-    .register('sw.js', { scope: './' })
+    .register(`${base}sw.js`, { scope: base })
     .then((reg) => {
       registration = reg
       watch(reg)

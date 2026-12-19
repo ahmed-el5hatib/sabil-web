@@ -7,11 +7,16 @@
  * by hand. The version is a hash of that list: a new build means a new cache.
  */
 import { createHash } from 'node:crypto'
-import { readdir, stat, writeFile } from 'node:fs/promises'
+import { copyFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const dist = fileURLToPath(new URL('../web/dist/', import.meta.url))
+
+// GitHub Pages has no server to route a deep link, so a URL like
+// /sabil-web/podcast/<sheikh> is answered with 404.html: that page is the app
+// itself, which then reads the path and opens the right screen.
+await copyFile(join(dist, 'index.html'), join(dist, '404.html'))
 
 async function walk(dir) {
   const out = []

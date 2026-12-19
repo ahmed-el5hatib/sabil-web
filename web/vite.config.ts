@@ -6,7 +6,9 @@ import pkg from './package.json'
 const coreRoot = fileURLToPath(new URL('../core', import.meta.url))
 
 export default defineConfig({
-  base: './',
+  // Absolute, not relative: a sheikh's page lives at /sabil-web/podcast/<name>,
+  // and relative asset paths would resolve inside that folder.
+  base: '/sabil-web/',
   plugins: [react()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version)

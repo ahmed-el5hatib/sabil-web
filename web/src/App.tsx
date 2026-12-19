@@ -7,7 +7,7 @@
  * forces — no adhan with the page closed, no background audio, and a YouTube
  * player instead of a downloaded file.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PlaylistItem } from '@core/src/shared/playlists'
 import type { AdhkarCategory, AppState, DuaCategory, PlaybackPosition, Settings, WirdDay } from '@core/src/shared/types'
 import { arabicError } from '@core/src/renderer/src/lib/format'
@@ -33,52 +33,13 @@ import ShareCard from '@core/src/renderer/src/components/ShareCard'
 import Sources from '@core/src/renderer/src/components/Sources'
 import Tilawat from '@core/src/renderer/src/components/Tilawat'
 import InstallBar from './InstallBar'
+import SheikhPage from './SheikhPage'
+import { TABS, readRoute, urlFor, type Route, type Tab } from './routes'
+import { personKey } from '@core/src/shared/directory'
 import WebPlayer from './player/WebPlayer'
 import { startServiceWorker } from './pwa'
 import { installAudioUnlock } from './audio-unlock'
 import { loadPositions } from './api'
-
-type Tab =
-  | 'home'
-  | 'salati'
-  | 'mushaf'
-  | 'tilawat'
-  | 'radio'
-  | 'ibtihalat'
-  | 'lessons'
-  | 'wird'
-  | 'adhkar'
-  | 'playlists'
-  | 'khatma'
-  | 'duas'
-  | 'library'
-  | 'sources'
-  | 'settings'
-
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'lessons', label: 'بودكاست' },
-  { id: 'home', label: 'الرئيسية' },
-  { id: 'salati', label: 'صلاتي' },
-  { id: 'mushaf', label: 'المصحف' },
-  { id: 'tilawat', label: 'التلاوات' },
-  { id: 'radio', label: 'إذاعة القرآن' },
-  { id: 'ibtihalat', label: 'ابتهالات' },
-  { id: 'wird', label: 'وردي' },
-  { id: 'adhkar', label: 'أذكاري' },
-  { id: 'playlists', label: 'قوائمي' },
-  { id: 'khatma', label: 'ختمة' },
-  { id: 'duas', label: 'دعاء' },
-  { id: 'library', label: 'المكتبة' },
-  { id: 'sources', label: 'المصادر' },
-  { id: 'settings', label: 'الإعدادات' }
-]
-
-const VALID_TABS = new Set<string>(TABS.map((tab) => tab.id))
-
-function tabFromUrl(): Tab {
-  const asked = new URLSearchParams(window.location.search).get('tab')
-  return asked && VALID_TABS.has(asked) ? (asked as Tab) : 'lessons'
-}
 
 export default function App(): React.JSX.Element {
   const [state, setState] = useState<AppState | null>(null)
@@ -87,23 +48,29 @@ export default function App(): React.JSX.Element {
   const [duas, setDuas] = useState<DuaCategory[]>([])
   const [adhkar, setAdhkar] = useState<AdhkarCategory[]>([])
   const [favorites, setFavorites] = useState<PlaylistItem[]>([])
-  const [tab, setTabState] = useState<Tab>(tabFromUrl)
+  const [route, setRouteState] = useState<Route>(readRoute)
+  const tab = route.tab
+  const sheikh = route.sheikh
+  const [sheikhName, setSheikhName] = useState<string | null>(null)
   // The narrow-screen drawer: closed until he taps the menu button.
   const [drawer, setDrawer] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('drawer') === '1'
   )
 
-  const trailRef = useRef<Tab[]>([])
-  const tabRef = useRef<Tab>(tab)
-  tabRef.current = tab
-  const navigate = useCallback((next: Tab) => {
-    if (next === tabRef.current) return
-    trailRef.current = [...trailRef.current, tabRef.current].slice(-50)
-    setTabState(next)
+  // Every screen is a real path, so a link can be sent to someone, a reload
+  // lands where he was, and the browser's back button walks the app instead of
+  // leaving it.
+  const navigate = useCallback((next: Tab, opts: { sheikh?: string | null; sub?: string | null } = {}) => {
+    const url = urlFor(next, opts)
+    if (url !== `${window.location.pathname}${window.location.search}`) window.history.pushState(null, '', url)
+    setRouteState(readRoute())
     setDrawer(false)
-    const url = new URL(window.location.href)
-    url.searchParams.set('tab', next)
-    window.history.replaceState(null, '', url.toString())
+  }, [])
+
+  useEffect(() => {
+    const onPop = (): void => setRouteState(readRoute())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
   }, [])
 
   const [queue, setQueue] = useState<Track[]>([])
@@ -119,10 +86,16 @@ export default function App(): React.JSX.Element {
   const [salatiSubTab, setSalatiSubTab] = useState<'tracker' | 'qibla' | 'report' | 'adhan' | undefined>(() => {
     // A link like ?tab=salati&sub=report opens the report itself, the way the
     // phone build's deep links do, instead of dropping onto the tracker.
-    const sub = new URLSearchParams(window.location.search).get('sub')
+    const sub = readRoute().sub
     return sub === 'tracker' || sub === 'qibla' || sub === 'report' || sub === 'adhan' ? sub : undefined
   })
   const [adhkarCategory, setAdhkarCategory] = useState<string | null>(null)
+
+  useEffect(() => {
+    const sub = route.sub
+    if (route.tab !== 'salati') return
+    if (sub === 'tracker' || sub === 'qibla' || sub === 'report' || sub === 'adhan') setSalatiSubTab(sub)
+  }, [route.tab, route.sub])
 
   const loadBoot = useCallback(async () => {
     setBootError(null)
@@ -180,6 +153,24 @@ export default function App(): React.JSX.Element {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [navigate])
+
+  // Tapping a sheikh opens his page instead of only moving the highlight: the
+  // shared Lessons component has no callback for it, so the tap is caught here
+  // and turned into the route his name stands for.
+  const onLessonsClick = useCallback(
+    (event: React.MouseEvent) => {
+      const row = (event.target as HTMLElement).closest('.directory-col .channel')
+      if (!row) return
+      const name = row.querySelector('.channel-name')?.textContent?.trim()
+      if (!name) return
+      const slug = personKey(name)
+      if (!slug) return
+      event.preventDefault()
+      event.stopPropagation()
+      navigate('lessons', { sheikh: slug })
+    },
+    [navigate]
+  )
 
   const patchSettings = useCallback(async (patch: Partial<Settings>) => {
     const next = await window.sabil.updateSettings(patch)
@@ -269,7 +260,7 @@ export default function App(): React.JSX.Element {
     )
   }
 
-  const currentLabel = TABS.find((item) => item.id === tab)?.label ?? 'سبيل'
+  const currentLabel = sheikh ? (sheikhName ?? 'بودكاست') : (TABS.find((item) => item.id === tab)?.label ?? 'سبيل')
 
   return (
     <div className={`app${drawer ? ' drawer-open' : ''}`}>
@@ -327,7 +318,7 @@ export default function App(): React.JSX.Element {
       </aside>
 
       <main className="main">
-        <ErrorBoundary key={tab}>
+        <ErrorBoundary key={`${tab}:${sheikh ?? ''}`}>
           {tab === 'home' ? (
             <Landing
               wird={wird}
@@ -340,7 +331,7 @@ export default function App(): React.JSX.Element {
               onOpenAdhkari={() => navigate('adhkar')}
               onOpenSalati={(sub) => {
                 setSalatiSubTab(sub)
-                navigate('salati')
+                navigate('salati', { sub })
               }}
               onOpenMushafPage={(page) => {
                 setStartPage(page)
@@ -386,8 +377,26 @@ export default function App(): React.JSX.Element {
           {tab === 'mushaf' ? (
             <Mushaf settings={state.settings} onSettings={patchSettings} startPage={startPage} onPlay={play} />
           ) : null}
-          {tab === 'lessons' ? (
-            <Lessons
+          {tab === 'lessons' && !sheikh ? (
+            <div className="lessons-shell" onClickCapture={onLessonsClick}>
+              <Lessons
+                channels={state.channels}
+                settings={state.settings}
+                tools={state.tools}
+                favIds={favIds}
+                onToggleFavorite={(item) => void toggleFavorite(item)}
+                onChannels={setChannels}
+                onSettings={patchSettings}
+                onOpenSettings={() => navigate('settings')}
+                focusChannel={focusChannel}
+                onPlay={play}
+                onPlayQueue={playQueue}
+              />
+            </div>
+          ) : null}
+          {tab === 'lessons' && sheikh ? (
+            <SheikhPage
+              slug={sheikh}
               channels={state.channels}
               settings={state.settings}
               tools={state.tools}
@@ -396,9 +405,10 @@ export default function App(): React.JSX.Element {
               onChannels={setChannels}
               onSettings={patchSettings}
               onOpenSettings={() => navigate('settings')}
-              focusChannel={focusChannel}
               onPlay={play}
               onPlayQueue={playQueue}
+              onBack={() => navigate('lessons')}
+              onName={setSheikhName}
             />
           ) : null}
           {tab === 'playlists' ? (
