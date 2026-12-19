@@ -14,6 +14,7 @@ import type { AppState, Channel, SeriesEntry, Settings, ToolState } from '@core/
 import Lessons from '@core/src/renderer/src/components/Lessons'
 import { Num } from '@core/src/renderer/src/components/Num'
 import type { Track } from '@core/src/renderer/src/components/Player'
+import { copyToClipboard } from './storage'
 
 interface Props {
   slug: string
@@ -39,6 +40,7 @@ export default function SheikhPage({
   ...rest
 }: Props): React.JSX.Element {
   const [series, setSeries] = useState<SeriesEntry[]>([])
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     void window.sabil
@@ -64,6 +66,19 @@ export default function SheikhPage({
       <div className="sheikh-bar">
         <button type="button" className="ghost-button small sheikh-back" onClick={onBack}>
           → القايمة
+        </button>
+        <button
+          type="button"
+          className="ghost-button small sheikh-share"
+          onClick={() => {
+            void copyToClipboard(window.location.href).then((ok) => {
+              if (!ok) return
+              setCopied(true)
+              window.setTimeout(() => setCopied(false), 1800)
+            })
+          }}
+        >
+          {copied ? 'اتنسخ ✓' : 'انسخ اللينك'}
         </button>
         <div className="sheikh-bar-text">
           <strong>{person?.name ?? 'بودكاست'}</strong>

@@ -226,6 +226,30 @@ export default function WebPlayer({
     setPosition(element.currentTime)
   }, [])
 
+  // A keyboard where there is no player hardware: K plays and pauses, J and L
+  // step fifteen seconds the same way the two buttons do. Typing in a box is
+  // left alone.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
+      const key = event.key.toLowerCase()
+      if (key === 'k') {
+        event.preventDefault()
+        togglePlay()
+      } else if (key === 'j') {
+        event.preventDefault()
+        skip(-15)
+      } else if (key === 'l') {
+        event.preventDefault()
+        skip(15)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [togglePlay, skip])
+
   const progress = duration && duration > 0 ? Math.min(100, (position / duration) * 100) : 0
 
   return (

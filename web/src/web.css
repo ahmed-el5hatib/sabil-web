@@ -611,3 +611,10 @@ body {
 .sources-page .sources-gap {
   display: none;
 }
+
+/* «انسخ اللينك» on a sheikh's page: a page you can send to someone is only
+   useful if the address is one tap away. */
+.sheikh-share {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
