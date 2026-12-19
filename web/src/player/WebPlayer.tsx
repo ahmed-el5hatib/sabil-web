@@ -140,6 +140,73 @@ export default function WebPlayer({
     element.currentTime = Math.max(0, Math.min((element.duration || Number.MAX_SAFE_INTEGER) - 1, element.currentTime + seconds))
   }, [])
 
+  // Lock screen, headphones and the phone's own player: the lesson's name and
+  // the same buttons, so he never has to come back to the browser to pause or
+  // go to the next episode.
+  useEffect(() => {
+    const session = navigator.mediaSession
+    if (!session) return
+    const art = /^[A-Za-z0-9_-]{11}$/.test(track.videoId)
+      ? `https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg`
+      : `${import.meta.env.BASE_URL}icons/icon-512.png`
+    try {
+      session.metadata = new MediaMetadata({
+        title: track.title,
+        artist: track.channel ?? 'سبيل',
+        album: 'سبيل',
+        artwork: [{ src: art, sizes: '512x512', type: 'image/jpeg' }]
+      })
+    } catch {
+      // Older browsers: no metadata, the buttons below still work.
+    }
+    const element = audioRef.current
+    const handlers: Array<[MediaSessionAction, ((details: MediaSessionActionDetails) => void) | null]> = [
+      ['play', () => void element?.play().then(() => setPlaying(true), () => undefined)],
+      ['pause', () => {
+        element?.pause()
+        setPlaying(false)
+      }],
+      ['seekbackward', (details) => skip(-(details.seekOffset ?? 15))],
+      ['seekforward', (details) => skip(details.seekOffset ?? 15)],
+      ['seekto', (details) => {
+        if (element && typeof details.seekTime === 'number') element.currentTime = details.seekTime
+      }],
+      ['previoustrack', hasPrev ? () => onPrev() : null],
+      ['nexttrack', hasNext ? () => onNext() : null]
+    ]
+    for (const [action, handler] of handlers) {
+      try {
+        session.setActionHandler(action, handler)
+      } catch {
+        // An action this browser does not support.
+      }
+    }
+    return () => {
+      for (const [action] of handlers) {
+        try {
+          session.setActionHandler(action, null)
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, [track.videoId, track.title, track.channel, hasPrev, hasNext, onNext, onPrev, skip])
+
+  useEffect(() => {
+    if (navigator.mediaSession) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'
+  }, [playing])
+
+  useEffect(() => {
+    const session = navigator.mediaSession
+    if (!session || typeof session.setPositionState !== 'function') return
+    if (!duration || duration <= 0) return
+    try {
+      session.setPositionState({ duration, position: Math.min(position, duration), playbackRate: rate })
+    } catch {
+      // Position state is best-effort.
+    }
+  }, [position, duration, rate])
+
   const onSeek = useCallback((value: number) => {
     const element = audioRef.current
     if (!element || !Number.isFinite(element.duration)) return

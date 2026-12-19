@@ -578,3 +578,28 @@ body {
     min-width: 96px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   The source chips on a sheikh's page scroll inside a fixed-height box (that is
+   the shared core's own rule, and the desktop shows the same box). A phone's
+   default scrollbar draws a bright square in its corner, so the scrollbar is
+   made thin and quiet here instead.
+ * ------------------------------------------------------------------------ */
+.person-sources-chips {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(20, 33, 61, 0.22) transparent;
+}
+
+.person-sources-chips::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.person-sources-chips::-webkit-scrollbar-thumb {
+  background: rgba(20, 33, 61, 0.22);
+  border-radius: 3px;
+}
+
+.person-sources-chips::-webkit-scrollbar-corner {
+  background: transparent;
+}
