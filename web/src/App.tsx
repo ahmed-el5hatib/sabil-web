@@ -111,7 +111,12 @@ export default function App(): React.JSX.Element {
   const [focusChannel, setFocusChannel] = useState<string | null>(null)
   const [focusDuaCategory, setFocusDuaCategory] = useState<string | null>(null)
   const [startPage, setStartPage] = useState<number | null>(null)
-  const [salatiSubTab, setSalatiSubTab] = useState<'tracker' | 'qibla' | 'report' | 'adhan' | undefined>(undefined)
+  const [salatiSubTab, setSalatiSubTab] = useState<'tracker' | 'qibla' | 'report' | 'adhan' | undefined>(() => {
+    // A link like ?tab=salati&sub=report opens the report itself, the way the
+    // phone build's deep links do, instead of dropping onto the tracker.
+    const sub = new URLSearchParams(window.location.search).get('sub')
+    return sub === 'tracker' || sub === 'qibla' || sub === 'report' || sub === 'adhan' ? sub : undefined
+  })
   const [adhkarCategory, setAdhkarCategory] = useState<string | null>(null)
 
   const loadBoot = useCallback(async () => {

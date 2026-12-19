@@ -311,3 +311,48 @@ body {
     padding: 6px;
   }
 }
+
+/* The player on a phone: keep the fifteen-second skips (he uses them), drop the
+   volume slider and the speed menu (the phone has hardware volume and the
+   controls matter more than the tweaks), and fit one row of controls. */
+@media (max-width: 480px) {
+  .player-bottom-row {
+    padding: 6px 8px 8px;
+    gap: 4px;
+  }
+
+  .player-controls {
+    gap: 2px;
+  }
+
+  .player-controls .icon-button,
+  .player-controls .play-button {
+    min-height: 34px;
+    min-width: 34px;
+    padding: 2px 4px;
+    font-size: 15px;
+  }
+
+  .player-volume-slider,
+  .player-select {
+    display: none;
+  }
+
+  .player-title {
+    -webkit-line-clamp: 1;
+    font-size: 13px;
+  }
+
+  .player-sub {
+    font-size: 11px;
+  }
+
+  .player-seek {
+    padding-inline: 8px;
+    margin-bottom: 2px;
+  }
+
+  .player-time {
+    font-size: 11px;
+  }
+}
