@@ -945,3 +945,25 @@ body {
   --motion-page: 320ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
+
+/* ---------------------------------------------------------------------------
+   نسبة صوت أحمد كاسب: استضافة way2quran بتطلب نسبة ظاهرة ولينك لصفحة القارئ.
+   سطر صغير مقروء تحت اسمه في القايمة وفي المشغّل — مش مخبّي في الإعدادات.
+ * ------------------------------------------------------------------------ */
+.kassab-credit {
+  display: block;
+  padding: 2px 4px 6px;
+  font-size: var(--fs-micro);
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.kassab-credit a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.player-shell .kassab-credit {
+  padding: 0 14px 6px;
+  text-align: center;
+}

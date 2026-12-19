@@ -115,7 +115,23 @@ async function loadQisas(): Promise<QisasFile> {
   }
   return qisasCache
 }
-const allReciters = recitersContent.reciters as RecitationEdition[]
+/**
+ * أحمد كاسب: صوته بيتقدّم من استضافة way2quran نفسها، مش من عندنا.
+ * إصدار audio-kaseb اللي كان على GitHub اتشال (شروط way2quran بتمنع إعادة
+ * الاستضافة)، فالعنوان اللي في الكتالوج بقى 404. الكتالوج في الكور ومش بتاعي،
+ * فالتصحيح هنا: القاعدة بتتغيّر لاستضافة way2quran، والملفات بأرقام السور من
+ * غير تصفير (99.mp3 للعلق)، وشروطهم بتطلب نسبة ظاهرة ولينك لصفحة القارئ.
+ */
+const KASEB_ID = 'ahmed-kaseb'
+const KASEB_BASE = 'https://media.way2quran.com/ahmed-kaseb/hafs-an-asim/'
+export const KASEB_PAGE = 'https://way2quran.com/en/reciters/ahmed-kaseb?recitationSlug=hafs-an-asim'
+export const KASEB_CREDIT = 'الصوت من way2quran.com — صفحة القارئ'
+
+const allReciters = (recitersContent.reciters as RecitationEdition[]).map((entry) =>
+  entry.id === KASEB_ID
+    ? { ...entry, surahBase: KASEB_BASE, surahPattern: 'plain' as const }
+    : entry
+)
 
 const SETTINGS_KEY = 'sabil.settings'
 const WIRD_LOG_KEY = 'sabil.wird-log'

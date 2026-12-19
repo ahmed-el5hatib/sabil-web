@@ -44,6 +44,7 @@ import { loadPositions } from './api'
 import { mountLibraryScroll } from './library-scroll'
 import { mountPlayerSpace } from './player-space'
 import { mountDialogA11y } from './dialog-a11y'
+import { mountKassabCredit } from './kassab-credit'
 
 export default function App(): React.JSX.Element {
   const [state, setState] = useState<AppState | null>(null)
@@ -61,9 +62,11 @@ export default function App(): React.JSX.Element {
     mountLibraryScroll()
     const stopPlayerSpace = mountPlayerSpace()
     const stopDialogA11y = mountDialogA11y()
+    const stopKassabCredit = mountKassabCredit()
     return () => {
       stopPlayerSpace()
       stopDialogA11y()
+      stopKassabCredit()
     }
   }, [])
 
