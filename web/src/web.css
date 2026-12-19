@@ -382,3 +382,57 @@ body {
     font-size: 11px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Install and update strips: they sit under the header, never over the reader,
+   and they are one line of text plus one tap.
+ * ------------------------------------------------------------------------ */
+.pwa-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(20, 33, 61, 0.96);
+  color: var(--on-navy);
+  font-size: 12.5px;
+  line-height: 1.5;
+  border-bottom: 1px solid rgba(244, 237, 225, 0.14);
+}
+
+.pwa-bar.update {
+  background: #1d3a5f;
+}
+
+.pwa-bar > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.pwa-action {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--gold-on-navy);
+  background: transparent;
+  color: var(--gold-on-navy);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pwa-action:hover {
+  background: rgba(232, 199, 101, 0.14);
+}
+
+.pwa-close {
+  flex: 0 0 auto;
+  width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--on-navy-dim);
+  font-size: 14px;
+  cursor: pointer;
+}

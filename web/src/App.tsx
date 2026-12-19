@@ -32,7 +32,9 @@ import SettingsPanel from '@core/src/renderer/src/components/Settings'
 import ShareCard from '@core/src/renderer/src/components/ShareCard'
 import Sources from '@core/src/renderer/src/components/Sources'
 import Tilawat from '@core/src/renderer/src/components/Tilawat'
+import InstallBar from './InstallBar'
 import WebPlayer from './player/WebPlayer'
+import { startServiceWorker } from './pwa'
 import { loadPositions } from './api'
 
 type Tab =
@@ -108,6 +110,8 @@ export default function App(): React.JSX.Element {
   const [recent, setRecent] = useState<PlaybackPosition[]>([])
   const [sharing, setSharing] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  // A new build deployed while he is reading: offer the reload, never force it.
+  const [updateReady, setUpdateReady] = useState(false)
   const [focusChannel, setFocusChannel] = useState<string | null>(null)
   const [focusDuaCategory, setFocusDuaCategory] = useState<string | null>(null)
   const [startPage, setStartPage] = useState<number | null>(null)
@@ -144,6 +148,8 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     void loadBoot()
   }, [loadBoot])
+
+  useEffect(() => startServiceWorker(() => setUpdateReady(true)), [])
 
   // Theme follows the setting, live, exactly like the desktop window.
   useEffect(() => {
@@ -280,6 +286,8 @@ export default function App(): React.JSX.Element {
         <span className="topbar-title">{currentLabel}</span>
         <span className="topbar-brand">سبيل</span>
       </header>
+
+      <InstallBar updateReady={updateReady} />
 
       <div className="app-scrim" onClick={() => setDrawer(false)} aria-hidden={!drawer} />
 
