@@ -481,3 +481,17 @@ body {
     padding-bottom: calc(104px + env(safe-area-inset-bottom));
   }
 }
+
+/* ---------------------------------------------------------------------------
+   بودكاست on a phone: the sheikh list and the episode list stack, and the list
+   of fifty-two sheikhs pushed the episodes so far down that tapping a name
+   looked like nothing happened. Cap the list and let it scroll on its own, so
+   the episodes sit right under it.
+ * ------------------------------------------------------------------------ */
+@media (max-width: 860px) {
+  .lessons-body > *:first-child,
+  .playlist-layout > *:first-child {
+    max-height: 38vh;
+    overflow-y: auto;
+  }
+}

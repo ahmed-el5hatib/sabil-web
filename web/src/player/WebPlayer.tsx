@@ -32,14 +32,18 @@ const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2]
 
 function embedUrl(track: Track): string {
   const origin = window.location.origin
+  // playsinline keeps iOS from hijacking the page with the fullscreen player,
+  // and autoplay only lands because the tap that started the lesson is still
+  // the gesture. Without playsinline an iPhone shows a black box instead.
+  const common = `autoplay=1&playsinline=1&rel=0&fs=1&enablejsapi=1&origin=${encodeURIComponent(origin)}`
   if (track.videoId.startsWith('live:')) {
-    return `https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(track.videoId.slice(5))}&autoplay=1&origin=${encodeURIComponent(origin)}`
+    return `https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(track.videoId.slice(5))}&${common}`
   }
   if (track.playlistId || track.videoId.startsWith('pl:')) {
     const list = track.playlistId ?? track.videoId.slice(3)
-    return `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(list)}&autoplay=1&rel=0&origin=${encodeURIComponent(origin)}`
+    return `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(list)}&${common}`
   }
-  return `https://www.youtube.com/embed/${encodeURIComponent(track.videoId)}?autoplay=1&rel=0&origin=${encodeURIComponent(origin)}`
+  return `https://www.youtube.com/embed/${encodeURIComponent(track.videoId)}?${common}`
 }
 
 function resumeSeconds(videoId: string): number {
