@@ -81,10 +81,8 @@ import { dateKey, streak, toggleWirdItem, wirdFor, type WirdItemKey, type WirdLo
 import { parseArchiveAudioMetadata } from '@core/src/shared/archive'
 import { extractRssFeedTitle, parsePodcastRss } from '@core/src/shared/rss'
 import adhkarContent from '@core/src/shared/content/adhkar.json'
-import qisasContent from '@core/src/shared/content/qisas.json'
 import channelsContent from '@core/src/shared/content/channels.json'
 import duasContent from '@core/src/shared/content/duas.json'
-import quranRaw from '@core/src/shared/content/quran.json'
 import recitersContent from '@core/src/shared/content/reciters.json'
 import seriesContent from '@core/src/shared/content/series.json'
 import wirdContent from '@core/src/shared/content/wird.json'
@@ -93,7 +91,30 @@ import { copyToClipboard, decodeShareCode, encodeShareCode, readJson, writeJson 
 
 export const APP_VERSION = __APP_VERSION__
 
-const quranData = quranRaw as unknown as QuranDataset
+/**
+ * The Qur'an's text and قصص الأنبياء are three megabytes between them, and most
+ * visits never open either. They ship as their own files and are fetched the
+ * first time a screen actually needs them, so the app opens on the small shell
+ * instead of waiting for the whole library.
+ */
+let quranCache: QuranDataset | null = null
+async function loadQuran(): Promise<QuranDataset> {
+  if (!quranCache) {
+    const loaded = (await import('@core/src/shared/content/quran.json')) as unknown as { default?: QuranDataset }
+    quranCache = (loaded.default ?? (loaded as unknown as QuranDataset))
+  }
+  return quranCache
+}
+
+type QisasFile = { chapters: ProseChapter[] }
+let qisasCache: QisasFile | null = null
+async function loadQisas(): Promise<QisasFile> {
+  if (!qisasCache) {
+    const loaded = (await import('@core/src/shared/content/qisas.json')) as unknown as { default?: QisasFile }
+    qisasCache = (loaded.default ?? (loaded as unknown as QisasFile))
+  }
+  return qisasCache
+}
 const allReciters = recitersContent.reciters as RecitationEdition[]
 
 const SETTINGS_KEY = 'sabil.settings'
@@ -348,20 +369,26 @@ const api = {
   /* ------------------------------------------------------ قصص الأنبياء */
 
   proseInfo: async (): Promise<ProseBookInfo> => {
-    const { chapters: _chapters, ...info } = qisasContent as unknown as ProseBookInfo & { chapters: ProseChapter[] }
+    const { chapters: _chapters, ...info } = (await loadQisas()) as unknown as ProseBookInfo & { chapters: ProseChapter[] }
     return info as ProseBookInfo
   },
-  proseChapters: async (): Promise<Array<{ index: number; volume: string; title: string; paragraphs: number }>> =>
-    (qisasContent as unknown as { chapters: ProseChapter[] }).chapters.map((chapter) => ({
+  proseChapters: async (): Promise<Array<{ index: number; volume: string; title: string; paragraphs: number }>> => {
+    const { chapters } = await loadQisas()
+    return chapters.map((chapter) => ({
       index: chapter.index,
       volume: chapter.volume,
       title: chapter.title,
       paragraphs: 0
-    })),
-  proseChapter: async (index: number): Promise<ProseChapter | null> =>
-    (qisasContent as unknown as { chapters: ProseChapter[] }).chapters.find((chapter) => chapter.index === index) ?? null,
-  proseSearch: async (query: string): Promise<{ total: number; hits: Array<{ index: number; title: string; snippet: string }> }> =>
-    searchProseChapters((qisasContent as unknown as { chapters: ProseChapter[] }).chapters, query),
+    }))
+  },
+  proseChapter: async (index: number): Promise<ProseChapter | null> => {
+    const { chapters } = await loadQisas()
+    return chapters.find((chapter) => chapter.index === index) ?? null
+  },
+  proseSearch: async (query: string): Promise<{ total: number; hits: Array<{ index: number; title: string; snippet: string }> }> => {
+    const { chapters } = await loadQisas()
+    return searchProseChapters(chapters, query)
+  },
 
   /* ------------------------------------------------------------- تفسير */
 
@@ -684,8 +711,8 @@ const api = {
 
   /* ---------------------------------------------------------- المصحف */
 
-  mushafMeta: async () => buildMushafMeta(quranData),
-  mushafPage: async (page: number) => buildMushafPage(quranData, page, readJson(MUSHAF_KEY, {})),
+  mushafMeta: async () => buildMushafMeta(await loadQuran()),
+  mushafPage: async (page: number) => buildMushafPage(await loadQuran(), page, readJson(MUSHAF_KEY, {})),
   mushafOpen: async (page: number) => {
     const state = readJson<{ lastPage?: number; bookmarks?: number[] }>(MUSHAF_KEY, {})
     writeJson(MUSHAF_KEY, { ...state, lastPage: Math.max(1, Math.min(604, Math.round(page))) })
@@ -712,15 +739,15 @@ const api = {
     writeJson(MUSHAF_KEY, { ...state, verseMarks })
     return { marks: verseMarks }
   },
-  mushafSearch: async (query: string) => ({ matches: searchMushaf(quranData, String(query ?? '')) }),
-  suraPages: async () => buildSuraPages(quranData),
+  mushafSearch: async (query: string) => ({ matches: searchMushaf(await loadQuran(), String(query ?? '')) }),
+  suraPages: async () => buildSuraPages(await loadQuran()),
 
   /* ---------------------------------------------------------- التلاوات */
 
   recitePlan: async (editionId: string, sura: number, _ayahCount: number) => {
     const reciter = allReciters.find((entry) => entry.id === editionId)
     if (!reciter || !reciter.surahBase) throw new Error('القارئ ده مش متاح للتشغيل هنا.')
-    const suraMeta = quranData.suras[sura - 1]
+    const suraMeta = (await loadQuran()).suras[sura - 1]
     const suraName = suraMeta?.name ?? `سورة ${sura}`
     const remote = `${reciter.surahBase}${String(sura).padStart(3, '0')}.mp3`
     return { kind: 'surah' as const, files: [remote], local: false, title: suraName, reciter: reciter.name }
@@ -729,7 +756,7 @@ const api = {
   reciteDownload: async (editionId: string, sura: number, _ayahCount: number) => {
     const reciter = allReciters.find((entry) => entry.id === editionId)
     if (!reciter || !reciter.surahBase) throw new Error('التحميل مش متاح للقارئ ده.')
-    const suraMeta = quranData.suras[sura - 1]
+    const suraMeta = (await loadQuran()).suras[sura - 1]
     const suraName = suraMeta?.name ?? `سورة ${sura}`
     const remote = `${reciter.surahBase}${String(sura).padStart(3, '0')}.mp3`
     browserDownload(remote, `${suraName} - ${reciter.name}.mp3`)
