@@ -517,7 +517,10 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1 1 auto;
   line-height: 1.35;
+  /* His name leads the bar; the two buttons follow it. */
+  order: 1;
 }
 
 .sheikh-bar-text strong {
@@ -616,9 +619,11 @@ body {
    useful if the address is one tap away. */
 .sheikh-share {
   flex: 0 0 auto;
+  order: 2;
 }
 
-/* His name leads the bar, the way back sits at the far end of it. */
+/* …and the way back sits at the far end of it. */
 .sheikh-back {
-  margin-inline-start: auto;
+  flex: 0 0 auto;
+  order: 3;
 }
