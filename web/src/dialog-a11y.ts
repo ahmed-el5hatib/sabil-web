@@ -16,8 +16,15 @@ function labelFor(backdrop: HTMLElement): void {
     backdrop.setAttribute('aria-labelledby', heading.id)
     return
   }
-  const text = backdrop.textContent?.replace(/\s+/g, ' ').trim().slice(0, 40)
-  if (text) backdrop.setAttribute('aria-label', text)
+  // مفيش عنوان جوه الحوار: اسم من نوعه، مش أول ٤٠ حرف من نص الحوار — الأول
+  // كان بيقرأ جملة مقطوعة في نصها لقارئ الشاشة.
+  const byType: Record<string, string> = {
+    'search-backdrop': 'البحث',
+    'modal-backdrop': 'حوار',
+    'sheet-backdrop': 'قائمة'
+  }
+  const kind = Object.keys(byType).find((name) => backdrop.classList.contains(name))
+  backdrop.setAttribute('aria-label', kind ? byType[kind] : 'حوار')
 }
 
 function stamp(root: ParentNode = document): void {
