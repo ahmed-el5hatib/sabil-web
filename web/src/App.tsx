@@ -80,6 +80,13 @@ export default function App(): React.JSX.Element {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
+  // عنوان التاب، ومعاينة اللينك لما يبعته لحد على واتساب: لازم يقول اسم
+  // الشاشة اللي هو فيها مش اسم التطبيق بس.
+  useEffect(() => {
+    const label = sheikh ? (sheikhName ?? 'بودكاست') : (TABS.find((item) => item.id === tab)?.label ?? '')
+    document.title = label ? `${label} — سبيل` : 'سبيل — ورد ودروس'
+  }, [tab, sheikh, sheikhName])
+
   const [queue, setQueue] = useState<Track[]>([])
   const [queueIndex, setQueueIndex] = useState(0)
   const [recent, setRecent] = useState<PlaybackPosition[]>([])
