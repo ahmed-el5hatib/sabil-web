@@ -51,18 +51,233 @@ body {
   accent-color: var(--gold, #b98b3c);
 }
 
-/* A phone-sized window still gets the desktop tabs, just tighter. */
+/* ---------------------------------------------------------------------------
+   The narrow screen.
+ *
+ * The core's shell is a two-column grid with a fixed sidebar — right for a
+ * desktop window, wrong for a phone, where that column is what he saw as a
+ * drawer stuck open. The core itself is shared with the desktop app and is not
+ * touched here: on a narrow viewport this build turns the same sidebar into an
+ * off-canvas drawer, closed by default, and puts a small top bar above the
+ * content. Above the breakpoint nothing below applies at all.
+ * ------------------------------------------------------------------------ */
+
+.app-topbar {
+  display: none;
+}
+
 @media (max-width: 860px) {
-  .sidebar {
-    position: sticky;
-    top: 0;
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'topbar'
+      'main';
+    height: 100dvh;
   }
-  .nav {
+
+  .app-topbar {
+    grid-area: topbar;
     display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--navy-fixed-deep);
+    color: var(--on-navy);
+    position: relative;
+    z-index: 70;
+  }
+
+  .app-topbar .menu-btn {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 38px;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: transparent;
+  }
+
+  .app-topbar .menu-btn span {
+    display: block;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  .app-topbar .topbar-title {
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .app-topbar .topbar-brand {
+    margin-inline-start: auto;
+    font-size: 12px;
+    opacity: 0.75;
+  }
+
+  /* The same sidebar element, moved off-canvas instead of replaced. */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    /* In RTL the inline-start edge is the right one: dock the drawer there. */
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    width: min(86vw, 320px);
+    max-width: 320px;
+    transform: translateX(105%);
+    transition: transform 0.22s ease;
+    z-index: 90;
+    box-shadow: -14px 0 34px rgba(6, 10, 24, 0.28);
+    will-change: transform;
+  }
+
+  .app.drawer-open .sidebar {
+    transform: translateX(0);
+  }
+
+  .app-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 12, 26, 0.46);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 85;
+  }
+
+  .app.drawer-open .app-scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* A closed drawer must never shift or clip the content. */
+  .main {
+    padding-bottom: 104px;
+  }
+
+  .nav {
+    flex-direction: column;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Below the drawer breakpoint the content itself has to reflow, not just sit
+   in a narrower box: cards stack, nothing scrolls sideways, the player fits a
+   thumb, and every tap target is at least ~40px.
+ * ------------------------------------------------------------------------ */
+
+@media (max-width: 860px) {
+  .main {
+    overflow-x: hidden;
+  }
+
+  .main img,
+  .main video,
+  .main iframe {
+    max-width: 100%;
+  }
+
+  .main table {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  /* Touch: a finger is not a mouse pointer. */
+  .main button,
+  .main .nav-item,
+  .sidebar button,
+  .player-controls button,
+  .app-topbar button {
+    min-height: 40px;
+  }
+
+  .main input,
+  .main select,
+  .main textarea {
+    font-size: 16px; /* stops iOS zooming into a field on focus */
+  }
+
+  /* The two screens that keep a side column on desktop stack on a phone:
+     بودكاست (people + series) and قوائمي (lists + items). */
+  .lessons-body,
+  .playlist-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .lessons-body > *,
+  .playlist-layout > * {
+    min-width: 0;
+  }
+
+  /* The player bar: one column, the controls on their own row. */
+  .player-bottom-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 10px 10px;
+  }
+
+  .player-controls {
     flex-wrap: wrap;
+    justify-content: center;
     gap: 4px;
   }
-  .nav-item {
-    flex: 0 0 auto;
+
+  .player-info {
+    min-width: 0;
+  }
+
+  .player-title {
+    white-space: normal;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: 14px;
+  }
+
+  .player-seek {
+    padding-inline: 10px;
+  }
+
+  .player-queue-drawer {
+    inset-inline: 0;
+    width: 100%;
+    max-height: 62vh;
+    overflow-y: auto;
+  }
+
+  .player-webview-wrap {
+    max-height: 42vh;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-topbar {
+    padding: 7px 10px;
+  }
+
+  .main {
+    padding-bottom: 118px;
+  }
+
+  .mushaf-page,
+  .mushaf-sheet {
+    max-width: 100%;
+  }
+
+  .history-row-head {
+    gap: 6px;
+  }
+
+  .card-title {
+    font-size: 17px;
   }
 }

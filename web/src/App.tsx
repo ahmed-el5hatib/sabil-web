@@ -85,6 +85,10 @@ export default function App(): React.JSX.Element {
   const [adhkar, setAdhkar] = useState<AdhkarCategory[]>([])
   const [favorites, setFavorites] = useState<PlaylistItem[]>([])
   const [tab, setTabState] = useState<Tab>(tabFromUrl)
+  // The narrow-screen drawer: closed until he taps the menu button.
+  const [drawer, setDrawer] = useState<boolean>(
+    () => new URLSearchParams(window.location.search).get('drawer') === '1'
+  )
 
   const trailRef = useRef<Tab[]>([])
   const tabRef = useRef<Tab>(tab)
@@ -93,6 +97,7 @@ export default function App(): React.JSX.Element {
     if (next === tabRef.current) return
     trailRef.current = [...trailRef.current, tabRef.current].slice(-50)
     setTabState(next)
+    setDrawer(false)
     const url = new URL(window.location.href)
     url.searchParams.set('tab', next)
     window.history.replaceState(null, '', url.toString())
@@ -145,6 +150,7 @@ export default function App(): React.JSX.Element {
   // The browser's own back button steps through the app instead of leaving it.
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setDrawer(false)
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setSearchOpen((open) => !open)
@@ -250,8 +256,28 @@ export default function App(): React.JSX.Element {
     )
   }
 
+  const currentLabel = TABS.find((item) => item.id === tab)?.label ?? 'سبيل'
+
   return (
-    <div className="app">
+    <div className={`app${drawer ? ' drawer-open' : ''}`}>
+      <header className="app-topbar">
+        <button
+          type="button"
+          className="menu-btn"
+          aria-label={drawer ? 'اقفل الأقسام' : 'الأقسام'}
+          aria-expanded={drawer}
+          onClick={() => setDrawer((open) => !open)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+        <span className="topbar-title">{currentLabel}</span>
+        <span className="topbar-brand">سبيل</span>
+      </header>
+
+      <div className="app-scrim" onClick={() => setDrawer(false)} aria-hidden={!drawer} />
+
       <aside className="sidebar">
         <div className="brand">
           <Logo size={44} />
