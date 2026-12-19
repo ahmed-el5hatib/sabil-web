@@ -495,3 +495,86 @@ body {
     overflow-y: auto;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   A sheikh's own page: /podcast/<sheikh>. The list, the search box and the tab
+   chrome belong to the previous screen, so on this route they are gone and his
+   sources and episodes fill the width. Everything inside the page is still the
+   shared Lessons component, controls and all.
+ * ------------------------------------------------------------------------ */
+.sheikh-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sheikh-back {
+  flex: 0 0 auto;
+}
+
+.sheikh-bar-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.sheikh-bar-text strong {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheikh-route .page.lessons > .page-head,
+.sheikh-route .page.lessons > .chips,
+.sheikh-route .page.lessons > .shelves-layout,
+.sheikh-route .directory-col {
+  display: none;
+}
+
+.sheikh-route .lessons-body {
+  display: block;
+}
+
+.sheikh-route .lesson-pane {
+  padding: 14px 14px 18px;
+}
+
+/* ---------------------------------------------------------------------------
+   An episode row on a phone: شغّل، النجمة، + قائمة، المدة و«نزّل» used to be
+   squeezed beside the title and overlap each other. The title keeps the whole
+   width and the controls sit on their own line under it.
+ * ------------------------------------------------------------------------ */
+@media (max-width: 560px) {
+  .lesson-list li {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    align-items: flex-start;
+  }
+
+  .lesson-text {
+    flex: 1 1 100%;
+  }
+
+  .lesson-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 100%;
+  }
+
+  .lesson-actions > button,
+  .lesson-actions > .add-to-list {
+    min-height: 34px;
+  }
+
+  .lesson-actions .add-to-list {
+    max-width: none;
+    flex: 1 1 96px;
+    min-width: 96px;
+  }
+}
