@@ -41,13 +41,18 @@ const EMPTY: SabilIndex = {
   archive: {}
 }
 
+// A sheikh's page lives at /podcast/<name>, so a relative path would look for
+// the index inside that folder. Everything the site ships with is found from
+// the site root instead.
+const BASE = import.meta.env.BASE_URL
+
 let cached: SabilIndex | null = null
 let pending: Promise<SabilIndex> | null = null
 
 export function loadIndex(): Promise<SabilIndex> {
   if (cached) return Promise.resolve(cached)
   if (!pending) {
-    pending = fetch('data/index.json', { cache: 'no-cache' })
+    pending = fetch(`${BASE}data/index.json`, { cache: 'no-cache' })
       .then((res) => (res.ok ? (res.json() as Promise<SabilIndex>) : EMPTY))
       .then((json) => {
         cached = { ...EMPTY, ...json }

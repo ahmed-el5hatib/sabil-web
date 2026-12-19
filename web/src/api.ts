@@ -217,7 +217,7 @@ const tafsirLoading = new Map<TafsirBookId, Promise<RawTafsirFile | null>>()
 
 async function fetchLibraryJson<T>(bookId: string): Promise<T | null> {
   try {
-    const res = await fetch(`library/${bookId}.json`)
+    const res = await fetch(`${import.meta.env.BASE_URL}library/${bookId}.json`)
     if (!res.ok) return null
     return (await res.json()) as T
   } catch {
