@@ -813,3 +813,35 @@ body {
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   إتاحة: مفيش :focus-visible في التطبيق كله، يعني اللي بيتنقّل بالكيبورد مش
+   شايف هو واقف فين. حلقة تركيز واحدة، لونين حسب الخلفية (حبر على الفاتح،
+   ذهبي على الكحلي)، وما بنشيلهاش عن أي عنصر.
+ * ------------------------------------------------------------------------ */
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.app-topbar :focus-visible,
+.sidebar :focus-visible,
+.player-shell :focus-visible,
+.mushaf-full-hud :focus-visible,
+.mushaf-full-overlay :focus-visible,
+.pwa-bar :focus-visible {
+  outline-color: var(--gold-on-navy, #e8c765);
+}
+
+/* هدف اللمس ٤٤×٤٤ على الأقل (كان ٣٨×٣٤ للزرار و٤٢ لعناصر القايمة). */
+@media (max-width: 860px) {
+  .app-topbar .menu-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sidebar .nav-item,
+  .nav .nav-item {
+    min-height: 44px;
+  }
+}

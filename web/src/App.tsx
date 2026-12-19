@@ -295,6 +295,10 @@ export default function App(): React.JSX.Element {
 
   return (
     <div className={`app${drawer ? ' drawer-open' : ''}`}>
+      {/* قارئ الشاشة: إعلان الشاشة اللي اتفتحت، مرة واحدة، بهدوء. */}
+      <div className="sr-only" role="status" aria-live="polite">
+        {currentLabel}
+      </div>
       <header className="app-topbar">
         <button
           type="button"
