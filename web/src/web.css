@@ -697,3 +697,84 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/* ---------------------------------------------------------------------------
+   Rhythm pass 1: one scale, one radius language, two shadow levels.
+
+   The tokens already exist in the core (:root): --sp-1..--sp-6 = 6/12/18/24/
+   34/48, --radius = 16, --radius-sm = 11, --radius-pill. The core's own rules
+   drifted off them (20/22px card padding, an 18px modal beside a 16px card),
+   so the web build puts the shared surfaces back on the scale here instead of
+   editing the core.
+
+   Two shadow levels only: --w-shadow-1 for something that sits above the page
+   (drawer, player, sheets) and --w-shadow-2 for something that covers it
+   (modal). Flat cards stay flat — the app is paper on cream, not floating
+   glass.
+
+   The QCF mushaf page is deliberately not in here: its geometry is measured
+   against the printed edition and must not move.
+ * ------------------------------------------------------------------------ */
+:root {
+  --w-shadow-1: 0 8px 28px rgba(20, 33, 61, 0.08);
+  --w-shadow-2: 0 18px 48px rgba(20, 33, 61, 0.24);
+}
+
+/* Cards: one padding, one radius, everywhere. */
+.card,
+.empty-card,
+.fresh-card {
+  border-radius: var(--radius);
+  padding: var(--sp-3);
+}
+
+/* A modal is a card that covers the page: same radius, the higher shadow. */
+.modal {
+  border-radius: var(--radius);
+  padding: var(--sp-3);
+  gap: var(--sp-2);
+  box-shadow: var(--w-shadow-2);
+}
+
+/* The page itself breathes on one gap instead of 20px here and 16px there. */
+.page {
+  gap: var(--sp-3);
+}
+
+.page-head {
+  gap: var(--sp-2);
+}
+
+/* «كمّل اللي بدأته»: the time label was the only shrinkable item in the row,
+   so it collapsed to 16px and clipped «٠:٠٩» to «٠:٥…». The text column
+   already shrinks; the time never should. */
+.continue-item > span:last-child {
+  flex: 0 0 auto;
+}
+
+.continue-item {
+  padding: var(--sp-2) 0;
+}
+
+/* Narrow screens: the core keeps 32px of side padding, which costs 64px of a
+   360px screen. The mushaf screen is excluded on purpose — its page scale is
+   measured from the width it gets. */
+@media (max-width: 860px) {
+  .main {
+    padding: 16px 18px 104px;
+  }
+
+  .main:has(.page.mushaf) {
+    padding: 26px 32px 104px;
+  }
+}
+
+@media (max-width: 420px) {
+  .main {
+    padding: 14px 14px 104px;
+  }
+
+  .main:has(.page.mushaf) {
+    padding: 26px 32px 104px;
+  }
+}
