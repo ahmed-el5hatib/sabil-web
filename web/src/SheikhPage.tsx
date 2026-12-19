@@ -64,9 +64,6 @@ export default function SheikhPage({
   return (
     <div className="sheikh-route">
       <div className="sheikh-bar">
-        <button type="button" className="ghost-button small sheikh-back" onClick={onBack}>
-          → القايمة
-        </button>
         <button
           type="button"
           className="ghost-button small sheikh-share"
@@ -79,6 +76,9 @@ export default function SheikhPage({
           }}
         >
           {copied ? 'اتنسخ ✓' : 'انسخ اللينك'}
+        </button>
+        <button type="button" className="ghost-button small sheikh-back" onClick={onBack}>
+          → القايمة
         </button>
         <div className="sheikh-bar-text">
           <strong>{person?.name ?? 'بودكاست'}</strong>

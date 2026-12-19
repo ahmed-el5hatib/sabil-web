@@ -616,5 +616,9 @@ body {
    useful if the address is one tap away. */
 .sheikh-share {
   flex: 0 0 auto;
+}
+
+/* His name leads the bar, the way back sits at the far end of it. */
+.sheikh-back {
   margin-inline-start: auto;
 }
