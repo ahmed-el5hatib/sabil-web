@@ -41,6 +41,7 @@ import WebPlayer from './player/WebPlayer'
 import { startServiceWorker } from './pwa'
 import { installAudioUnlock } from './audio-unlock'
 import { loadPositions } from './api'
+import { applyLineHeight, mountSpacingRow, readLineHeight } from './mushaf-panel'
 
 export default function App(): React.JSX.Element {
   const [state, setState] = useState<AppState | null>(null)
@@ -54,26 +55,12 @@ export default function App(): React.JSX.Element {
   const sheikh = route.sheikh
   const [sheikhName, setSheikhName] = useState<string | null>(null)
   const [pageCopied, setPageCopied] = useState(false)
-  // Reading comfort: how much air there is between the lines. The core fits the
-  // text to the page itself, so a wider line spacing simply means it settles on
-  // a slightly smaller size, which is exactly the trade he is asking for.
-  const [lineHeight, setLineHeight] = useState<number>(() => {
-    const stored = Number(window.localStorage.getItem('sabil.web.mushaf-lh'))
-    return [1, 1.15, 1.3].includes(stored) ? stored : 1
-  })
-  const lineHeightLabel = lineHeight === 1 ? '١' : lineHeight === 1.15 ? '٢' : '٣'
-
+  // Reading comfort: the spacing between the lines lives in the mushaf settings
+  // sheet next to the core's own «حجم الخط» and «التشكيل» rows, so the three read
+  // as one family. `mushaf-panel.ts` keeps it there and stores the choice.
   useEffect(() => {
-    document.documentElement.style.setProperty('--mushaf-lh', String(lineHeight))
-    try {
-      window.localStorage.setItem('sabil.web.mushaf-lh', String(lineHeight))
-    } catch {
-      // A browser with storage off still gets the spacing for this visit.
-    }
-  }, [lineHeight])
-
-  const cycleLineHeight = useCallback(() => {
-    setLineHeight((current) => (current === 1 ? 1.15 : current === 1.15 ? 1.3 : 1))
+    applyLineHeight(readLineHeight())
+    mountSpacingRow()
   }, [])
 
   // The narrow-screen drawer: closed until he taps the menu button.
@@ -320,9 +307,6 @@ export default function App(): React.JSX.Element {
         <span className="topbar-title">{currentLabel}</span>
         {tab === 'mushaf' ? (
           <>
-            <button type="button" className="topbar-action" onClick={cycleLineHeight}>
-              تباعد {lineHeightLabel}
-            </button>
             <button type="button" className="topbar-action" onClick={copyMushafLink}>
               {pageCopied ? 'اتنسخ ✓' : 'لينك الصفحة'}
             </button>
