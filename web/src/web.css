@@ -964,6 +964,12 @@ body {
 }
 
 .player-shell .kassab-credit {
-  padding: 0 14px 6px;
+  padding: 2px 14px calc(6px + env(safe-area-inset-bottom));
   text-align: center;
+  background: var(--navy-fixed-deep);
+  color: var(--on-navy-dim, rgba(244, 237, 225, 0.72));
+}
+
+.player-shell .kassab-credit a {
+  color: var(--gold-on-navy, #e8c765);
 }
