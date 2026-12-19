@@ -42,7 +42,6 @@ import { startServiceWorker } from './pwa'
 import { installAudioUnlock } from './audio-unlock'
 import { loadPositions } from './api'
 import { mountLibraryScroll } from './library-scroll'
-import { mountQcfFit } from './qcf-fit'
 
 export default function App(): React.JSX.Element {
   const [state, setState] = useState<AppState | null>(null)
@@ -58,7 +57,6 @@ export default function App(): React.JSX.Element {
   const [pageCopied, setPageCopied] = useState(false)
   useEffect(() => {
     mountLibraryScroll()
-    mountQcfFit()
   }, [])
 
   // The narrow-screen drawer: closed until he taps the menu button.
