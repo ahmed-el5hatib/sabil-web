@@ -37,7 +37,12 @@ const files = await walk(dist)
 const rel = files.map((file) => relative(dist, file).split('\\').join('/'))
 // Audio is fetched when it is played, not on install: 14 MB of it would be a
 // bad first visit on a phone plan.
-const assets = rel.filter((name) => name.startsWith('assets/') && !/\.(mp3|wav|m4a|ogg)$/i.test(name))
+// 604 QCF4 page chunks (~22 MB) stay out of the install list: the reader caches
+// each page the first time it opens it, so the first visit is not a 22 MB
+// download on a phone plan.
+const assets = rel.filter(
+  (name) => name.startsWith('assets/') && !/\.(mp3|wav|m4a|ogg)$/i.test(name) && !/^assets\/\d{3}-/.test(name)
+)
 const data = rel.filter((name) => name.startsWith('data/'))
 const carry = ['library/tafsir-muyassar.json'].filter((name) => rel.includes(name))
 

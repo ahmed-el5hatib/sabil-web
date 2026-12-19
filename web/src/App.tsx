@@ -41,7 +41,6 @@ import WebPlayer from './player/WebPlayer'
 import { startServiceWorker } from './pwa'
 import { installAudioUnlock } from './audio-unlock'
 import { loadPositions } from './api'
-import { applyLineHeight, mountSpacingRow, readLineHeight } from './mushaf-panel'
 import { mountLibraryScroll } from './library-scroll'
 
 export default function App(): React.JSX.Element {
@@ -56,12 +55,7 @@ export default function App(): React.JSX.Element {
   const sheikh = route.sheikh
   const [sheikhName, setSheikhName] = useState<string | null>(null)
   const [pageCopied, setPageCopied] = useState(false)
-  // Reading comfort: the spacing between the lines lives in the mushaf settings
-  // sheet next to the core's own «حجم الخط» and «التشكيل» rows, so the three read
-  // as one family. `mushaf-panel.ts` keeps it there and stores the choice.
   useEffect(() => {
-    applyLineHeight(readLineHeight())
-    mountSpacingRow()
     mountLibraryScroll()
   }, [])
 
