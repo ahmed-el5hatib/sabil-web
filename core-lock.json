@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/ahmed-el5hatib/sabil-app.git",
-  "commit": "b2f64dfc5ff96bc418534cd845106b746a83342f",
+  "commit": "88383dc42d46e79a2f78f122de0889d17fbba228",
   "files": {
     "LICENSE": "a547855854799eba5ae55b4b1b05efde6ed3a777a7dfc8593b1dcfdc3432c2b7",
     "NOTICE.md": "2bdab717b93e4a3c25cbe21327de4be0ebc597a2216d87f60853c826319620b7",
@@ -29,7 +29,7 @@
     "src/renderer/src/components/Lessons.tsx": "5516cb6c080581c244d1dccdefef246af28e47410febc4be9e6c03ca1f4598db",
     "src/renderer/src/components/Library.tsx": "09c1e74a88b1f48dbede923ac0b7b40412693bea38d9a726e4c8d65174d20386",
     "src/renderer/src/components/Logo.tsx": "826d19b5ad5c2135dab90814121e969edcfc9e0ec079d23c90fd140caf9c35b3",
-    "src/renderer/src/components/Mushaf.tsx": "33c89557ae5748787533cd72d32068d3e10406e008d24453e669a0f116c415a9",
+    "src/renderer/src/components/Mushaf.tsx": "cecf51917b32e0e9f1a61aec12383042c12bc0d3d8405af9dc28fa2a041fe6e6",
     "src/renderer/src/components/MyBooks.tsx": "40e487cad9a1c052459b02f8d5a857f1741e859d2821888149936587316ac60b",
     "src/renderer/src/components/Num.tsx": "07c14dd0676c4d33d7585654af665a10372964fd3ddca6a1b8474e6e108f017c",
     "src/renderer/src/components/Player.tsx": "b1842f80dfe5c49172252de6b07468cb0acd7b6c43d4644da3792dfcc32c86f1",
@@ -675,7 +675,7 @@
     "src/shared/content/qcf4/verses.json": "c69036a817e861492a4a585595521dc5c01dcc1eacefdff5f54fbfd642567218",
     "src/shared/content/qisas.json": "401401c210c09530ea75db519c9386656810c704829517f69527dc4e038e9ff9",
     "src/shared/content/quran.json": "27e48089cf95e27bce1ca7deb0915ad56a3dc6376e233e938487dd5b46380555",
-    "src/shared/content/reciters.json": "b7ac6cf7ec52a6a9b057748ec7a42809de5393d58d2707769110d15d91a2fa37",
+    "src/shared/content/reciters.json": "88cea210f3afc794ac5ca66983a39c1a8248b23320b4356869a4748ddd7663de",
     "src/shared/content/series.json": "2155461fcc930c510f883f9fd722a2a81d7f7accfe2cc62e0e5d3f9b7982fc8f",
     "src/shared/content/sura-names.json": "e5d7bc70ac4198debfebf37850a437994469e6c4a6c0a240bd00ef101d693c61",
     "src/shared/content/umm-al-qura.ts": "e7f3898d2b53c20f954fa51c3ec60073d49069623e6c1039773d171a2d073456",
@@ -702,7 +702,7 @@
     "src/shared/sources.ts": "be888e959928517b47619076a19aec847602462138e7327df884041ccf07ac52",
     "src/shared/stats.ts": "073eb0b856633f6a6a30b84a5ea35181a9acede6cfc06f54260cc7eeef719881",
     "src/shared/tool-sources.ts": "e448aa74a92f650d74a38b91fab6dd90080f66991f0f038a554bde8be8b79417",
-    "src/shared/types.ts": "59b91479f68750425a33d95ea8eaba764023b9eb5f9a10e0ee6f8b3c249e2915",
+    "src/shared/types.ts": "46b4e36297af78ce7e7f80f5a4ec839bc51b40bc1b73b8f5e5d2862965f4dd7d",
     "src/shared/video-plan.ts": "7bb4159e130b12c36eb0952bf7a1e12efff418381cc74bcb3c19fd41a43732c6",
     "src/shared/wird.ts": "345564ecd1464f23ad3c4148d6e2fb36894f1fc57124b4e1e67ba5ffef4bdb4c",
     "src/shared/worship.ts": "488e2c0ed30ef5ae94dc0184782ed286c4cb804c8568fe612ec930b8c75b25ef"
