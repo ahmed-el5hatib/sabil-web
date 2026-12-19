@@ -281,3 +281,33 @@ body {
     font-size: 17px;
   }
 }
+
+/* The mushaf's own toolbar is a wrapping row of controls: on a phone it grew to
+   238px, a third of the screen, before the page even started. Tighten it so the
+   page gets the room. */
+@media (max-width: 480px) {
+  .mushaf-bar {
+    gap: 6px;
+    padding-block: 4px;
+  }
+
+  .mushaf-bar .row {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .mushaf-bar .ghost-button,
+  .mushaf-bar .primary {
+    min-height: 34px;
+    padding: 4px 9px;
+    font-size: 12.5px;
+  }
+
+  .mushaf-sheet {
+    padding: 8px;
+  }
+
+  .mushaf-frame {
+    padding: 6px;
+  }
+}
