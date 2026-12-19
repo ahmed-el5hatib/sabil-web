@@ -1050,3 +1050,10 @@ select.input {
 .setting-row {
   border-radius: var(--radius-md);
 }
+
+/* آخر شاذّة في الأنصاف: ١١px على صور الدروس وكروت المكتبة. ١٢ = نفس المقياس. */
+.thumb,
+.channel,
+.library-book {
+  border-radius: var(--radius-md);
+}
