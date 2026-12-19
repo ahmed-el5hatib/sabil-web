@@ -401,6 +401,10 @@ body {
    and they are one line of text plus one tap.
  * ------------------------------------------------------------------------ */
 .pwa-bar {
+  /* Above the mushaf's fixed HUD (z-index 48), below the topbar (70): the strip
+     is part of the shell, so nothing inside a screen may cover it. */
+  position: relative;
+  z-index: 68;
   display: flex;
   align-items: center;
   gap: 8px;
