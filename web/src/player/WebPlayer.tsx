@@ -180,9 +180,8 @@ export default function WebPlayer({
         </div>
       ) : null}
 
-      <div className="player-stage open">
-        {isAudio ? (
-          <audio
+      {isAudio ? (
+        <audio
             ref={audioRef}
             className="player-media"
             src={track.audioUrl ?? undefined}
@@ -203,7 +202,8 @@ export default function WebPlayer({
               setPlaying(false)
             }}
           />
-        ) : (
+      ) : (
+        <div className="player-stage open">
           <div className="player-webview-wrap">
             <iframe
               key={track.videoId}
@@ -215,13 +215,13 @@ export default function WebPlayer({
               referrerPolicy="strict-origin-when-cross-origin"
             />
           </div>
-        )}
-        {error ? (
-          <div className="player-remedy" role="alert">
-            <span className="player-error-msg">{error}</span>
-          </div>
-        ) : null}
-      </div>
+        </div>
+      )}
+      {error ? (
+        <div className="player-remedy" role="alert">
+          <span className="player-error-msg">{error}</span>
+        </div>
+      ) : null}
 
       <div className="player-bar-global">
         {track.videoId.startsWith('live:') ? (
