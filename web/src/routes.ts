@@ -54,6 +54,8 @@ export interface Route {
   sheikh: string | null
   /** ?sub=report on صلاتي, the way the phone build's deep links work. */
   sub: string | null
+  /** ?page=42 on المصحف: a link that opens the page it was copied from. */
+  page: number | null
 }
 
 function pathSegments(): string[] {
@@ -76,19 +78,21 @@ function pathSegments(): string[] {
 export function readRoute(): Route {
   const query = new URLSearchParams(window.location.search)
   const sub = query.get('sub')
+  const rawPage = Number(query.get('page'))
+  const page = Number.isFinite(rawPage) && rawPage >= 1 && rawPage <= 604 ? Math.round(rawPage) : null
   const segments = pathSegments()
   // Old links (and the address bar before this change) used ?tab=.
   const first = segments[0] ?? query.get('tab') ?? ''
-  if (!first) return { tab: 'lessons', sheikh: null, sub }
+  if (!first) return { tab: 'lessons', sheikh: null, sub, page }
   if (first === 'podcast' || first === 'lessons') {
-    return { tab: 'lessons', sheikh: segments[1] ?? query.get('sheikh') ?? null, sub }
+    return { tab: 'lessons', sheikh: segments[1] ?? query.get('sheikh') ?? null, sub, page: null }
   }
-  return VALID_TABS.has(first) ? { tab: first as Tab, sheikh: null, sub } : { tab: 'lessons', sheikh: null, sub }
+  return VALID_TABS.has(first) ? { tab: first as Tab, sheikh: null, sub, page } : { tab: 'lessons', sheikh: null, sub: null, page: null }
 }
 
-export function urlFor(tab: Tab, opts: { sheikh?: string | null; sub?: string | null } = {}): string {
+export function urlFor(tab: Tab, opts: { sheikh?: string | null; sub?: string | null; page?: number | null } = {}): string {
   const base = BASE.endsWith('/') ? BASE : `${BASE}/`
   const path = tab === 'lessons' ? (opts.sheikh ? `podcast/${opts.sheikh}` : 'podcast') : tab
-  const query = opts.sub ? `?sub=${encodeURIComponent(opts.sub)}` : ''
+  const query = opts.sub ? `?sub=${encodeURIComponent(opts.sub)}` : opts.page ? `?page=${opts.page}` : ''
   return `${base}${path}${query}`
 }

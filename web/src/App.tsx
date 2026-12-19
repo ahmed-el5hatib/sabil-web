@@ -35,6 +35,7 @@ import Tilawat from '@core/src/renderer/src/components/Tilawat'
 import InstallBar from './InstallBar'
 import SheikhPage from './SheikhPage'
 import { TABS, readRoute, urlFor, type Route, type Tab } from './routes'
+import { copyToClipboard } from './storage'
 import { personKey } from '@core/src/shared/directory'
 import WebPlayer from './player/WebPlayer'
 import { startServiceWorker } from './pwa'
@@ -52,6 +53,7 @@ export default function App(): React.JSX.Element {
   const tab = route.tab
   const sheikh = route.sheikh
   const [sheikhName, setSheikhName] = useState<string | null>(null)
+  const [pageCopied, setPageCopied] = useState(false)
   // The narrow-screen drawer: closed until he taps the menu button.
   const [drawer, setDrawer] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('drawer') === '1'
@@ -172,6 +174,23 @@ export default function App(): React.JSX.Element {
     [navigate]
   )
 
+  // The mushaf keeps its own page; the address bar does not. So the link is
+  // built from the page it last opened, which is what «لينك الصفحة» copies.
+  const copyMushafLink = useCallback(() => {
+    let page = 1
+    try {
+      const stored = JSON.parse(window.localStorage.getItem('sabil.mushaf') ?? '{}') as { lastPage?: number }
+      if (typeof stored.lastPage === 'number' && stored.lastPage >= 1) page = Math.round(stored.lastPage)
+    } catch {
+      // A corrupt entry just means the first page.
+    }
+    void copyToClipboard(`${window.location.origin}${urlFor('mushaf', { page })}`).then((ok) => {
+      if (!ok) return
+      setPageCopied(true)
+      window.setTimeout(() => setPageCopied(false), 1800)
+    })
+  }, [])
+
   const patchSettings = useCallback(async (patch: Partial<Settings>) => {
     const next = await window.sabil.updateSettings(patch)
     setState((prev) => (prev ? { ...prev, settings: next } : prev))
@@ -277,6 +296,11 @@ export default function App(): React.JSX.Element {
           <span />
         </button>
         <span className="topbar-title">{currentLabel}</span>
+        {tab === 'mushaf' ? (
+          <button type="button" className="topbar-action" onClick={copyMushafLink}>
+            {pageCopied ? 'اتنسخ ✓' : 'لينك الصفحة'}
+          </button>
+        ) : null}
         <span className="topbar-brand">سبيل</span>
       </header>
 
@@ -375,7 +399,7 @@ export default function App(): React.JSX.Element {
           ) : null}
           {tab === 'adhkar' ? <Adhkari categories={adhkar} initialCategory={adhkarCategory ?? undefined} /> : null}
           {tab === 'mushaf' ? (
-            <Mushaf settings={state.settings} onSettings={patchSettings} startPage={startPage} onPlay={play} />
+            <Mushaf settings={state.settings} onSettings={patchSettings} startPage={route.page ?? startPage} onPlay={play} />
           ) : null}
           {tab === 'lessons' && !sheikh ? (
             <div className="lessons-shell" onClickCapture={onLessonsClick}>

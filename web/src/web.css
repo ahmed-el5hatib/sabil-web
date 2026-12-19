@@ -627,3 +627,20 @@ body {
   flex: 0 0 auto;
   order: 3;
 }
+
+/* «لينك الصفحة» on المصحف: one tap copies the address of the page he is on, so
+   he can send it to himself or to someone else. */
+.topbar-action {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  margin-inline-end: 8px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--gold-on-navy);
+  background: transparent;
+  color: var(--gold-on-navy);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
