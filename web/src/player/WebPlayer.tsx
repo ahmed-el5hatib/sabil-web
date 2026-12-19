@@ -64,10 +64,26 @@ export function streamUrl(url: string | null | undefined): string | null {
   if (!url) return null
   if (url.startsWith(KASEB_RELEASE)) {
     const sura = Number(url.slice(KASEB_RELEASE.length).replace(/\.mp3$/i, ''))
-    // أسماء ملفاتهم بتلات أرقام: 001.mp3 … 114.mp3 (اللي من غير تصفير مش موجود).
-    if (Number.isFinite(sura) && sura > 0) return `${KASEB_STREAM}${String(sura).padStart(3, '0')}.mp3`
+    // أسماء ملفاتهم بتلات أرقام: 001.mp3 … 114.mp3 — ما عدا سورة ٩٩، المخزّنة
+    // عندهم من غير تصفير (099.mp3 مش موجودة، 99.mp3 موجودة). ده شذوذ في
+    // الاستضافة نفسها، متأكد منه بفحص كل الـ١١٤ ملف.
+    if (Number.isFinite(sura) && sura > 0) {
+      const name = sura === 99 ? '99' : String(sura).padStart(3, '0')
+      return `${KASEB_STREAM}${name}.mp3`
+    }
   }
   return url
+}
+
+/** الاسم البديل لنفس الملف (مصفّر ↔ غير مصفّر) لو الأول 404. */
+export function altStreamUrl(original: string | null | undefined, current: string): string | null {
+  if (!original?.startsWith(KASEB_RELEASE)) return null
+  if (!current.startsWith(KASEB_STREAM)) return null
+  const name = current.slice(KASEB_STREAM.length).replace(/\.mp3$/i, '')
+  if (!/^\d+$/.test(name)) return null
+  const n = Number(name)
+  const other = name.length === 3 ? String(n) : String(n).padStart(3, '0')
+  return `${KASEB_STREAM}${other}.mp3`
 }
 
 export default function WebPlayer({
@@ -324,7 +340,16 @@ export default function WebPlayer({
               if (hasNext) onNext()
               else setPlaying(false)
             }}
-            onError={() => {
+            onError={(event) => {
+              // لو الاسم بالتصفير مش موجود، جرّب من غيره مرة واحدة قبل ما نستسلم.
+              const media = event.currentTarget
+              const alternate = altStreamUrl(track.audioUrl, media.currentSrc || media.src)
+              if (alternate && media.dataset.retried !== '1') {
+                media.dataset.retried = '1'
+                media.src = alternate
+                void media.play().catch(() => undefined)
+                return
+              }
               setError('الصوت ده مش راضي يشتغل. جرّب مصدر تاني أو تلاوة تانية.')
               setPlaying(false)
             }}
