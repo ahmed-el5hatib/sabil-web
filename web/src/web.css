@@ -1090,3 +1090,15 @@ select.input {
   padding: var(--space-4);
   gap: var(--space-2);
 }
+
+/* هدف اللمس: أزرار الأزرار في المحتوى كانت ٤٠px بعد ما وحّدت الارتفاعات على
+   شبكة ٤. على شاشة لمس الحد الأدنى ٤٤ — بنرفعه هنا بدل ما نغيّر المقياس. */
+@media (max-width: 860px) {
+  .main button,
+  .main .nav-item,
+  .sidebar button,
+  .main input,
+  .main select {
+    min-height: 44px;
+  }
+}
