@@ -1078,8 +1078,9 @@ select.input {
   border-radius: var(--radius-md);
 }
 
-/* شريط البحث الجانبي كان ٤٢px — على ٤٤ زي باقي أهداف اللمس. */
-.sidebar-search {
+/* شريط البحث الجانبي كان ٤٢px — على ٤٤ زي باقي أهداف اللمس. (السيليكتور
+   لازم يكون أخص من `.sidebar button` اللي بيحط ٤٠، وإلا القاعدة بتخسر.) */
+.sidebar .sidebar-search {
   min-height: 44px;
 }
 
