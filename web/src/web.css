@@ -720,6 +720,28 @@ body {
   --w-shadow-2: var(--elev-2);
 }
 
+/* --gold-on-navy is the core's gold-on-dark surface colour, and in the default
+   (cream) palette the core sets it to itself: `--gold-on-navy:
+   var(--gold-on-navy)`. CSS treats a self-reference as invalid, so the token
+   came out empty and every surface that paints with it lost its colour on the
+   theme the app actually opens in: the «استمع الآن» button in the ابتهالات
+   hero was dark ink on a dark card, and the mushaf's «لينك الصفحة» pill had no
+   visible border. The other themes all name a real colour; give the two that
+   self-reference the value the rest of the app expects.
+
+   OLED repeats the same self-reference, so it is fixed here too. Its
+   `--navy-soft: var(--gold-on-navy)` then resolves to gold, which is what that
+   theme uses it for (it is only ever a text colour). */
+:root,
+:root[data-theme='cream'],
+:root:not([data-theme]) {
+  --gold-on-navy: #e7c96d;
+}
+
+:root[data-theme='oled'] {
+  --gold-on-navy: #e8c765;
+}
+
 /* Cards: one padding, one radius, everywhere. */
 .card,
 .empty-card,
