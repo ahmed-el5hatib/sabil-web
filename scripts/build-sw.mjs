@@ -40,8 +40,14 @@ const rel = files.map((file) => relative(dist, file).split('\\').join('/'))
 // 604 QCF4 page chunks (~22 MB) stay out of the install list: the reader caches
 // each page the first time it opens it, so the first visit is not a 22 MB
 // download on a phone plan.
+// قصص الأنبياء (1.5 MB) stays out too: the home screen never asks for it, and
+// the runtime cache keeps it the first time that screen is opened.
 const assets = rel.filter(
-  (name) => name.startsWith('assets/') && !/\.(mp3|wav|m4a|ogg)$/i.test(name) && !/^assets\/\d{3}-/.test(name)
+  (name) =>
+    name.startsWith('assets/') &&
+    !/\.(mp3|wav|m4a|ogg)$/i.test(name) &&
+    !/^assets\/\d{3}-/.test(name) &&
+    !/^assets\/qisas-/.test(name)
 )
 const data = rel.filter((name) => name.startsWith('data/'))
 const carry = ['library/tafsir-muyassar.json'].filter((name) => rel.includes(name))

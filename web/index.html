@@ -28,7 +28,79 @@
     <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)" href="/sabil-web/icons/splash-2048x2732.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      The bundle is a couple of hundred kilobytes before anything is drawn, so
+      a phone on a slow connection used to stare at a white page. Paint the
+      app's own paper colour and its name straight away: React clears #root
+      when it mounts, so this goes away by itself.
+    -->
+    <style>
+      html {
+        background: #f4ede1;
+      }
+      :root[data-theme='dark'] {
+        background: #0f1729;
+      }
+      :root[data-theme='emerald'] {
+        background: #eff5f1;
+      }
+      :root[data-theme='andalus'] {
+        background: #0b1915;
+      }
+      :root[data-theme='oled'] {
+        background: #000;
+      }
+      :root[data-theme='sepia'] {
+        background: #efe4ce;
+      }
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Aref Ruqaa', 'Amiri', serif;
+        font-size: 30px;
+        color: #14213d;
+        opacity: 0.45;
+        animation: boot-pulse 1.4s ease-in-out infinite;
+      }
+      :root[data-theme='dark'] .boot,
+      :root[data-theme='andalus'] .boot,
+      :root[data-theme='oled'] .boot {
+        color: #f4ede1;
+      }
+      @keyframes boot-pulse {
+        0%,
+        100% {
+          opacity: 0.25;
+        }
+        50% {
+          opacity: 0.6;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot {
+          animation: none;
+          opacity: 0.4;
+        }
+      }
+    </style>
+    <!--
+      The theme he picked is on the device, not in the bundle: read it before
+      the first paint so a dark theme does not flash the cream paper first.
+    -->
+    <script>
+      try {
+        var saved = JSON.parse(window.localStorage.getItem('sabil.settings') || '{}')
+        if (saved && saved.theme && saved.theme !== 'system') {
+          document.documentElement.setAttribute('data-theme', saved.theme)
+        }
+      } catch (error) {
+        /* storage off or bad JSON: the app's own default is the same paper */
+      }
+    </script>
+    <div id="root"><div class="boot" aria-hidden="true">سبيل</div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
