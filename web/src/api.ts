@@ -889,6 +889,14 @@ const api = {
   removeDownload: async (..._args: unknown[]) => ({ ok: true }),
   clearDownloads: async (..._args: unknown[]) => ({ ok: true }),
   reveal: async (..._args: unknown[]) => ({ ok: false }),
+  /**
+   * الكور بيطلب من القشرة تفتح رابط بره التطبيق (زي رابط مصدر التلاوة).
+   * في المتصفح معناها تاب جديد، والموقع نفسه ما بيتنقّلش بعيد.
+   */
+  openExternal: (url: string): void => {
+    if (!/^https?:\/\//i.test(url)) return
+    window.open(url, '_blank', 'noopener,noreferrer')
+  },
 
   /* --------------------------------------------------------- التشغيل */
 
