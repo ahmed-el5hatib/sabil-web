@@ -728,6 +728,21 @@ const api = {
   /* ---------------------------------------------------------- المصحف */
 
   mushafMeta: async () => buildMushafMeta(await loadQuran()),
+  /**
+   * آخر صفحة اتقرأت، عشان كارت «كمّل قراءتك» في الرئيسية. نفس شكل رد
+   * الديسكتوب بالحرف: صفحة + سورة، أو null لو ما فيش موضع محفوظ.
+   */
+  mushafResume: async (): Promise<{ page: number; sura: number | null; suraName: string | null; at: string | null } | null> => {
+    const state = readJson<{ lastPage?: number; lastPageAt?: string; bookmarks?: number[] }>(MUSHAF_KEY, {})
+    const last = Number(state.lastPage)
+    if (!Number.isFinite(last) || last < 1) return null
+    const page = Math.max(1, Math.min(604, Math.round(last)))
+    const quran = await loadQuran()
+    const data = buildMushafPage(quran, page, state)
+    const top = data.ayahs[0]
+    const sura = top ? quran.suras.find((entry) => entry.n === top.sura) : undefined
+    return { page, sura: sura?.n ?? null, suraName: sura?.name ?? null, at: state.lastPageAt ?? null }
+  },
   mushafPage: async (page: number) => buildMushafPage(await loadQuran(), page, readJson(MUSHAF_KEY, {})),
   mushafOpen: async (page: number) => {
     const state = readJson<{ lastPage?: number; bookmarks?: number[] }>(MUSHAF_KEY, {})
