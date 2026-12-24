@@ -87,7 +87,28 @@ import recitersContent from '@core/src/shared/content/reciters.json'
 import seriesContent from '@core/src/shared/content/series.json'
 import wirdContent from '@core/src/shared/content/wird.json'
 import { loadIndex } from './data'
+import { urlFor } from './routes'
 import { copyToClipboard, decodeShareCode, encodeShareCode, readJson, writeJson } from './storage'
+
+/**
+ * العنوان بيمشي مع الصفحة اللي أنت واقف عليها. المصحف بيكتب موضعه بعد ما
+ * الصفحة تستقر (مش و هو بيقلّب)، و هنا بنحط نفس الصفحة في العنوان عشان
+ * الـreload والرابط اللي تبعته لحد يفتحوا على نفس المكان. أي فشل هنا بيتجاهل:
+ * شريط العنوان راحة، مش شرط لعرض الصفحة.
+ */
+function syncMushafUrl(page: number): void {
+  try {
+    const target = urlFor('mushaf', { page })
+    const here = `${window.location.pathname}${window.location.search}`
+    if (here === target) return
+    const herePath = window.location.pathname.replace(/\/+$/, '')
+    const targetPath = target.replace(/\?.*$/, '').replace(/\/+$/, '')
+    if (herePath !== targetPath) return
+    window.history.replaceState(window.history.state, '', target)
+  } catch {
+    /* no address bar to keep in sync */
+  }
+}
 
 export const APP_VERSION = __APP_VERSION__
 
@@ -746,7 +767,9 @@ const api = {
   mushafPage: async (page: number) => buildMushafPage(await loadQuran(), page, readJson(MUSHAF_KEY, {})),
   mushafOpen: async (page: number) => {
     const state = readJson<{ lastPage?: number; bookmarks?: number[] }>(MUSHAF_KEY, {})
-    writeJson(MUSHAF_KEY, { ...state, lastPage: Math.max(1, Math.min(604, Math.round(page))) })
+    const settled = Math.max(1, Math.min(604, Math.round(page)))
+    writeJson(MUSHAF_KEY, { ...state, lastPage: settled })
+    syncMushafUrl(settled)
     return { ok: true }
   },
   mushafBookmark: async (page: number) => {
