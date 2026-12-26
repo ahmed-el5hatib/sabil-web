@@ -33,6 +33,7 @@ import ShareCard from '@core/src/renderer/src/components/ShareCard'
 import Sources from '@core/src/renderer/src/components/Sources'
 import Tilawat from '@core/src/renderer/src/components/Tilawat'
 import InstallBar from './InstallBar'
+import ResumeBar, { forgetTrack, loadRememberedTrack, rememberTrack, type SavedTrack } from './ResumeBar'
 import SheikhPage from './SheikhPage'
 import { TABS, readRoute, urlFor, type Route, type Tab } from './routes'
 import { copyToClipboard } from './storage'
@@ -100,6 +101,8 @@ export default function App(): React.JSX.Element {
 
   const [queue, setQueue] = useState<Track[]>([])
   const [queueIndex, setQueueIndex] = useState(0)
+  // الدرس اللي كان شغال قبل الريلوود/قفل التاب، لو لسه قريب (٣٠ يوم).
+  const [remembered, setRemembered] = useState<SavedTrack | null>(() => loadRememberedTrack())
   const [recent, setRecent] = useState<PlaybackPosition[]>([])
   const [sharing, setSharing] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -242,6 +245,8 @@ export default function App(): React.JSX.Element {
 
   const play = useCallback(
     (next: Track) => {
+      rememberTrack(next)
+      setRemembered(null)
       setQueue((prev) => {
         const existingIndex = prev.findIndex((item) => item.videoId === next.videoId)
         if (existingIndex !== -1) {
@@ -334,6 +339,20 @@ export default function App(): React.JSX.Element {
       </header>
 
       <InstallBar updateReady={updateReady} />
+
+      {remembered && !track ? (
+        <ResumeBar
+          saved={remembered}
+          onResume={() => {
+            play(remembered.track)
+            setRemembered(null)
+          }}
+          onDismiss={() => {
+            forgetTrack()
+            setRemembered(null)
+          }}
+        />
+      ) : null}
 
       <div className="app-scrim" onClick={() => setDrawer(false)} aria-hidden={!drawer} />
 

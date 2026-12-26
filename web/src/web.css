@@ -420,6 +420,69 @@ body {
   background: #1d3a5f;
 }
 
+/* «كمّل من حيث وقفت»: شريط زي شريط التثبيت، بس بياخد نص واحد وزرّين. */
+.resume-bar {
+  position: relative;
+  z-index: 68;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(20, 33, 61, 0.96);
+  color: var(--on-navy);
+  font-size: 12.5px;
+  line-height: 1.5;
+  border-bottom: 1px solid rgba(244, 237, 225, 0.14);
+}
+
+.resume-bar-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resume-bar-text em {
+  font-style: normal;
+  opacity: 0.72;
+}
+
+.resume-action {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--gold-on-navy);
+  background: transparent;
+  color: var(--gold-on-navy);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resume-action:hover {
+  background: rgba(232, 199, 101, 0.14);
+}
+
+.resume-close {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--on-navy);
+  font-size: 20px;
+  line-height: 1;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.resume-close:hover {
+  opacity: 1;
+}
+
 .pwa-bar > span {
   flex: 1;
   min-width: 0;
