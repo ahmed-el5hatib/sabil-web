@@ -236,6 +236,11 @@ export default function App(): React.JSX.Element {
   const playQueue = useCallback(
     (tracks: Track[], at = 0) => {
       if (tracks.length === 0) return
+      // قوايم القنوات بتشغّل من هنا مش من play()، فلولا السطرين دول الدرس اللي
+      // بيتسمع من قايمة قناة ما بيتحفظش، والشريط ما يرجعش بعد الريلوود.
+      const first = tracks[Math.max(0, Math.min(at, tracks.length - 1))]
+      if (first) rememberTrack(first)
+      setRemembered(null)
       setQueue(tracks)
       setQueueIndex(Math.max(0, Math.min(at, tracks.length - 1)))
       window.setTimeout(refreshRecent, 3000)
