@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PlaylistItem } from '@core/src/shared/playlists'
 import type { AdhkarCategory, AppState, DuaCategory, PlaybackPosition, Settings, WirdDay } from '@core/src/shared/types'
+import { cityTimeZoneFor } from '@core/src/shared/prayer'
 import { arabicError } from '@core/src/renderer/src/lib/format'
 import Adhkari from '@core/src/renderer/src/components/Adhkari'
 import Duas from '@core/src/renderer/src/components/Duas'
@@ -423,6 +424,7 @@ export default function App(): React.JSX.Element {
             <Salati
               settings={state.settings}
               onSettings={patchSettings}
+              cityTimeZone={cityTimeZoneFor(state.settings)}
               initialSubTab={salatiSubTab}
               onOpenMushaf={() => navigate('mushaf')}
               onOpenAdhkari={(category) => {
@@ -448,11 +450,20 @@ export default function App(): React.JSX.Element {
               audioOnly={state.settings.audioOnly}
               onShare={() => setSharing(true)}
               onPlay={play}
+              cityTimeZone={cityTimeZoneFor(state.settings)}
             />
           ) : null}
-          {tab === 'adhkar' ? <Adhkari categories={adhkar} initialCategory={adhkarCategory ?? undefined} /> : null}
+          {tab === 'adhkar' ? (
+            <Adhkari categories={adhkar} initialCategory={adhkarCategory ?? undefined} cityTimeZone={cityTimeZoneFor(state.settings)} />
+          ) : null}
           {tab === 'mushaf' ? (
-            <Mushaf settings={state.settings} onSettings={patchSettings} startPage={route.page ?? startPage} onPlay={play} />
+            <Mushaf
+              settings={state.settings}
+              onSettings={patchSettings}
+              startPage={route.page ?? startPage}
+              onPlay={play}
+              cityTimeZone={cityTimeZoneFor(state.settings)}
+            />
           ) : null}
           {tab === 'lessons' && !sheikh ? (
             <div className="lessons-shell" onClickCapture={onLessonsClick}>
@@ -506,8 +517,10 @@ export default function App(): React.JSX.Element {
               }}
             />
           ) : null}
-          {tab === 'duas' ? <Duas categories={duas} initialCategory={focusDuaCategory} /> : null}
-          {tab === 'library' ? <Library /> : null}
+          {tab === 'duas' ? (
+            <Duas categories={duas} initialCategory={focusDuaCategory} cityTimeZone={cityTimeZoneFor(state.settings)} />
+          ) : null}
+          {tab === 'library' ? <Library cityTimeZone={cityTimeZoneFor(state.settings)} /> : null}
           {tab === 'tilawat' ? <Tilawat onPlay={play} /> : null}
           {tab === 'sources' ? <Sources /> : null}
           {tab === 'settings' ? (
