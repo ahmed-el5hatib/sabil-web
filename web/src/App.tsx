@@ -559,6 +559,9 @@ export default function App(): React.JSX.Element {
           onVolumeChange={(volume) => void patchSettings({ volume })}
           cityTimeZone={cityTimeZoneFor(state.settings)}
           onClose={() => {
+            // قفل المشغّل ما يضيّعش الدرس: الشريط تحت بيرجّعه بضغطة، من نفس
+            // السجل اللي اتكتب أول ما اتشغّل (rememberTrack).
+            setRemembered(loadRememberedTrack())
             setQueue([])
             setQueueIndex(0)
             refreshRecent()
