@@ -11,6 +11,8 @@ import type { Track } from '@core/src/renderer/src/components/Player'
 import { clockTime, humanDuration } from '@core/src/renderer/src/lib/format'
 import { Num } from '@core/src/renderer/src/components/Num'
 import { loadPositions, savePlaybackPosition } from '../api'
+import { recordListenSeconds } from '@core/src/shared/stats'
+import { dateKey } from '@core/src/shared/wird'
 
 interface Props {
   track: Track
@@ -25,6 +27,8 @@ interface Props {
   onPrev: () => void
   onCookiesChange: (browser: string | null) => Promise<void>
   onVolumeChange?: (volume: number) => void
+  /** توقيت مدينة المستخدم: دقايق السماع بتتسجّل على يوم المدينة مش يوم الجهاز. */
+  cityTimeZone?: string
   onClose: () => void
 }
 
@@ -97,10 +101,18 @@ export default function WebPlayer({
   onNext,
   onPrev,
   onVolumeChange,
+  cityTimeZone,
   onClose
 }: Props): React.JSX.Element {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState(false)
+  // زمن السماع الفعلي لخريطة النشاط: نفس اللي مشغّل سطح المكتب بيسجّله (١٥ ثانية
+  // كل تيك، على يوم المدينة)، في نفس مفتاح التخزين اللي الكور بيقرأ منه.
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => recordListenSeconds(dateKey(new Date(), cityTimeZone), 15), 15_000)
+    return () => window.clearInterval(timer)
+  }, [playing, cityTimeZone])
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState<number | null>(track.durationSeconds ?? null)
   const [rate, setRate] = useState(1)
