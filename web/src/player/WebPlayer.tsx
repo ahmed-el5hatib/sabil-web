@@ -13,6 +13,7 @@ import { Num } from '@core/src/renderer/src/components/Num'
 import { loadPositions, savePlaybackPosition } from '../api'
 import { recordListenSeconds } from '@core/src/shared/stats'
 import { dateKey } from '@core/src/shared/wird'
+import { addLessonNote, deleteLessonNote, loadLessonNotes, type LessonNote } from '@core/src/shared/lesson-notes'
 
 interface Props {
   track: Track
@@ -118,12 +119,25 @@ export default function WebPlayer({
   const [rate, setRate] = useState(1)
   const [muted, setMuted] = useState(false)
   const [showQueue, setShowQueue] = useState(false)
+  // «فوائدي»: ملاحظة عند الثانية اللي هو واقف عليها، في نفس مخزن سطح المكتب
+  // (sabil.lesson-notes.v1)، عشان تظهر في النسختين.
+  const [showNotes, setShowNotes] = useState(false)
+  const [noteDraft, setNoteDraft] = useState('')
+  const [noteSeconds, setNoteSeconds] = useState(0)
+  const [notes, setNotes] = useState<LessonNote[]>(() => loadLessonNotes().filter((n) => n.videoId === track.videoId))
   const [error, setError] = useState<string | null>(null)
 
   const isAudio = Boolean(track.audioUrl) && !track.videoId.startsWith('live:')
   const hasPrev = queueIndex > 0
   const hasNext = queueIndex < queue.length - 1
   const queueLabel = useMemo(() => (queue.length > 1 ? `قائمة ${queue.length}` : null), [queue.length])
+
+  useEffect(() => {
+    setNotes(loadLessonNotes().filter((n) => n.videoId === track.videoId))
+    setNoteDraft('')
+    setNoteSeconds(0)
+    setShowNotes(false)
+  }, [track.videoId])
 
   useEffect(() => {
     setError(null)
@@ -301,6 +315,93 @@ export default function WebPlayer({
 
   return (
     <section className="player-shell" aria-label="المشغل">
+      {showNotes ? (
+        <div className="player-queue-drawer" role="region" aria-label="ملاحظات الدرس">
+          <div className="player-queue-head">
+            <span className="card-title" style={{ margin: 0, fontSize: 16 }}>
+              فوائدي من الدرس
+            </span>
+            <button type="button" className="icon-button" onClick={() => setShowNotes(false)} title="اقفل الملاحظات">
+              ✕
+            </button>
+          </div>
+          <div className="player-note-form">
+            <span className="muted small">عند {clockTime(noteSeconds)}</span>
+            <textarea
+              className="player-note-input"
+              value={noteDraft}
+              onChange={(event) => setNoteDraft(event.target.value)}
+              placeholder="اكتب الفايدة هنا…"
+              rows={2}
+              aria-label="نص الملاحظة"
+            />
+            <button
+              type="button"
+              className="ghost-button"
+              disabled={!noteDraft.trim()}
+              onClick={() => {
+                const list = addLessonNote({
+                  videoId: track.videoId,
+                  playlistId: track.playlistId ?? null,
+                  audioUrl: track.audioUrl ?? null,
+                  title: track.title,
+                  channel: track.channel ?? null,
+                  seconds: noteSeconds,
+                  text: noteDraft
+                })
+                setNotes(list.filter((n) => n.videoId === track.videoId))
+                setNoteDraft('')
+              }}
+            >
+              احفظ الفايدة
+            </button>
+          </div>
+          {notes.length === 0 ? (
+            <p className="muted small" style={{ padding: '4px 14px 12px' }}>
+              لسه مفيش ملاحظات على الدرس ده.
+            </p>
+          ) : (
+            <ul className="player-queue-list">
+              {notes.map((note) => (
+                <li key={note.id}>
+                  <div className="player-note-row">
+                    <button
+                      type="button"
+                      className="player-queue-item"
+                      onClick={() => {
+                        if (!isAudio) return
+                        const element = audioRef.current
+                        if (element) {
+                          element.currentTime = note.seconds
+                          void element.play().catch(() => undefined)
+                        }
+                      }}
+                      title={isAudio ? `ارجع لـ ${clockTime(note.seconds)}` : undefined}
+                    >
+                      <Num>{clockTime(note.seconds)}</Num>
+                      <span className="player-queue-text">
+                        <span className="player-queue-title">{note.text}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title="امسح الملاحظة"
+                      onClick={() => {
+                        const list = deleteLessonNote(note.id)
+                        setNotes(list.filter((n) => n.videoId === track.videoId))
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+
       {showQueue ? (
         <div className="player-queue-drawer" role="region" aria-label="قائمة التشغيل الحالية">
           <div className="player-queue-head">
@@ -448,6 +549,20 @@ export default function WebPlayer({
             ) : null}
             <button type="button" className="icon-button" disabled={!hasNext} onClick={onNext} title="اللي بعده">
               ⏭
+            </button>
+            <button
+              type="button"
+              className={`icon-button${showNotes ? ' active-gold' : ''}`}
+              onClick={() => {
+                // اللحظة اللي هيقف عندها: الموضع الحالي، أو اللي كان واقف عليه.
+                setNoteSeconds(Math.max(0, Math.floor(position || 0)))
+                setShowNotes((open) => !open)
+                setShowQueue(false)
+              }}
+              title="فوائدي من الدرس"
+              aria-label="فوائدي من الدرس"
+            >
+              ✎
             </button>
             <button
               type="button"

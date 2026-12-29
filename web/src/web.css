@@ -34,6 +34,42 @@ body {
   padding-bottom: 140px;
 }
 
+/* «فوائدي من الدرس»: نفس شكل درج قائمة التشغيل، وزيادة صندوق الكتابة والصف. */
+.player-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 12px;
+}
+
+.player-note-input {
+  width: 100%;
+  resize: vertical;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid rgba(20, 33, 61, 0.18);
+  border-radius: var(--radius-sm, 12px);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+}
+
+.player-note-input:focus-visible {
+  border-color: var(--gold-on-navy, #e8c765);
+}
+
+.player-note-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.player-note-row .player-queue-item {
+  flex: 1;
+  min-width: 0;
+}
+
 .player-shell {
   position: fixed;
   inset-inline: 0;
