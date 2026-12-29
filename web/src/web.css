@@ -59,6 +59,18 @@ body {
   border-color: var(--gold-on-navy, #e8c765);
 }
 
+.player-queue-drawer .ghost-button {
+  /* الدرج غامق: زر «احفظ الفايدة» بلون الحبر بيختفي على الكحلي. */
+  align-self: flex-start;
+  color: var(--gold-on-navy, #e8c765);
+  border-color: var(--gold-on-navy, #e8c765);
+  background: transparent;
+}
+
+.player-queue-drawer .ghost-button:disabled {
+  opacity: 0.45;
+}
+
 .player-note-row {
   display: flex;
   align-items: center;
