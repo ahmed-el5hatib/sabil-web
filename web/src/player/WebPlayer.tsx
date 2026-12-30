@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Track } from '@core/src/renderer/src/components/Player'
-import { clockTime, humanDuration } from '@core/src/renderer/src/lib/format'
+import { clockTime, count, humanDuration } from '@core/src/renderer/src/lib/format'
 import { Num } from '@core/src/renderer/src/components/Num'
 import { loadPositions, savePlaybackPosition } from '../api'
 import { recordListenSeconds } from '@core/src/shared/stats'
@@ -34,6 +34,8 @@ interface Props {
 }
 
 const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2]
+/** نفس خيارات مؤقّت النوم في مشغّل سطح المكتب. */
+const SLEEP_OPTIONS = [15, 30, 45, 60]
 
 function embedUrl(track: Track): string {
   const origin = window.location.origin
@@ -121,6 +123,8 @@ export default function WebPlayer({
   const [showQueue, setShowQueue] = useState(false)
   // «فوائدي»: ملاحظة عند الثانية اللي هو واقف عليها، في نفس مخزن سطح المكتب
   // (sabil.lesson-notes.v1)، عشان تظهر في النسختين.
+  const [sleepMinutes, setSleepMinutes] = useState<number | null>(null)
+  const [sleepAt, setSleepAt] = useState<number | null>(null)
   const [showNotes, setShowNotes] = useState(false)
   const [noteDraft, setNoteDraft] = useState('')
   const [noteSeconds, setNoteSeconds] = useState(0)
@@ -128,6 +132,26 @@ export default function WebPlayer({
   const [error, setError] = useState<string | null>(null)
 
   const isAudio = Boolean(track.audioUrl) && !track.videoId.startsWith('live:')
+
+  // مؤقّت النوم: بيقفل الصوت (مش التطبيق) لما الوقت يخلص، زي سطح المكتب.
+  useEffect(() => {
+    if (!sleepAt) return
+    const id = window.setInterval(() => {
+      if (Date.now() < sleepAt) return
+      setSleepAt(null)
+      setSleepMinutes(null)
+      if (isAudio) {
+        audioRef.current?.pause()
+      } else {
+        // الإيمبيد بيتوقف بأمر postMessage لأننا مش بنملك مشغّله.
+        const frame = document.querySelector<HTMLIFrameElement>('.player-webview')
+        frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*')
+      }
+      setPlaying(false)
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [sleepAt, isAudio])
+
   const hasPrev = queueIndex > 0
   const hasNext = queueIndex < queue.length - 1
   const queueLabel = useMemo(() => (queue.length > 1 ? `قائمة ${queue.length}` : null), [queue.length])
@@ -598,6 +622,30 @@ export default function WebPlayer({
                     aria-label="مستوى الصوت"
                   />
                 </div>
+                <select
+                  className="player-select"
+                  value={sleepMinutes ? String(sleepMinutes) : 'off'}
+                  onChange={(event) => {
+                    const val = event.target.value
+                    if (val === 'off') {
+                      setSleepMinutes(null)
+                      setSleepAt(null)
+                    } else {
+                      const minutes = Number(val)
+                      setSleepMinutes(minutes)
+                      setSleepAt(Date.now() + minutes * 60_000)
+                    }
+                  }}
+                  aria-label="مؤقت النوم"
+                  title="مؤقت النوم"
+                >
+                  <option value="off">مؤقت النوم: مقفول</option>
+                  {SLEEP_OPTIONS.map((minutes) => (
+                    <option key={minutes} value={String(minutes)}>
+                      {count(minutes, true)} دقيقة
+                    </option>
+                  ))}
+                </select>
                 <select
                   className="player-select"
                   value={String(rate)}
