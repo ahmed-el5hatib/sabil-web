@@ -420,9 +420,21 @@ body {
     font-size: 15px;
   }
 
-  .player-volume-slider,
-  .player-select {
+  .player-volume-slider {
     display: none;
+  }
+
+  /* مؤقّت النوم والسرعة ما يتخفوش على الموبايل: دول بيتظبطوا وقت السماع،
+     والمستخدم مش هيلاقي لهم بديل في الشاشة. بينزلوا سطر تحت بدل ما يختفوا. */
+  .player-controls {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .player-select {
+    flex: 0 0 auto;
+    height: 30px;
+    font-size: 0.75rem;
   }
 
   .player-title {
