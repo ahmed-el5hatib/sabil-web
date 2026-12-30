@@ -624,6 +624,20 @@ export default function WebPlayer({
                 </div>
                 <select
                   className="player-select"
+                  value={String(rate)}
+                  onChange={(event) => setRate(Number(event.target.value))}
+                  title="سرعة التشغيل"
+                >
+                  {RATES.map((value) => (
+                    <option key={value} value={value}>
+                      {value === 1 ? 'عادي' : `${value}×`}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : null}
+                <select
+                  className="player-select"
                   value={sleepMinutes ? String(sleepMinutes) : 'off'}
                   onChange={(event) => {
                     const val = event.target.value
@@ -646,20 +660,6 @@ export default function WebPlayer({
                     </option>
                   ))}
                 </select>
-                <select
-                  className="player-select"
-                  value={String(rate)}
-                  onChange={(event) => setRate(Number(event.target.value))}
-                  title="سرعة التشغيل"
-                >
-                  {RATES.map((value) => (
-                    <option key={value} value={value}>
-                      {value === 1 ? 'عادي' : `${value}×`}
-                    </option>
-                  ))}
-                </select>
-              </>
-            ) : null}
             {queue.length > 1 ? (
               <button
                 type="button"
