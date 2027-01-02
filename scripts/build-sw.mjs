@@ -92,7 +92,27 @@ self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET') return
   const url = new URL(request.url)
-  if (url.origin !== self.location.origin) return
+  if (url.origin !== self.location.origin) {
+    // خطوط QCF4 بتيجي من CDN خارجي. الكاش هنا كان بيرفض أي أصل خارجي، فصفحة
+    // المصحف أوفلاين كانت بتترسم بخط بديل (أو مربعات) لأن ملف الخط مش محفوظ.
+    // بنكاش بس الصفحات اللي اتفتحت فعلاً — ٣٠–٦٠ كيلو للصفحة، مش الـ٦٠٤ مرة واحدة.
+    const fontHosts = ['cdn.jsdelivr.net', 'raw.githubusercontent.com']
+    if (fontHosts.includes(url.hostname) && /\.woff2?$/i.test(url.pathname)) {
+      event.respondWith(
+        caches.match(request).then((hit) => {
+          if (hit) return hit
+          return fetch(request).then((response) => {
+            if (response.ok) {
+              const copy = response.clone()
+              caches.open(VERSION).then((cache) => cache.put(request, copy)).catch(() => undefined)
+            }
+            return response
+          })
+        })
+      )
+    }
+    return
+  }
 
   // The page itself: network first, so a fresh deploy is seen; the cached copy
   // is what opens when there is no network.
